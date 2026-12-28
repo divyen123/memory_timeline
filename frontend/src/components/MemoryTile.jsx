@@ -6,7 +6,7 @@ import PinIcon from "./PinIcon";
 
 export default function MemoryTile({
   memory, className = "calendar-memory small-container-memory", isSelecting, selected,
-  onSelect, onPreview, onPin, pinning, menu
+  onSelect, onPreview, onPin, pinning, menu, contextMenu
 }) {
   const reducedMotion = useReducedMotion();
   const kind = getMemoryImageList(memory, "thumbnails").length ? "thumbnails" : "cards";
@@ -17,7 +17,8 @@ export default function MemoryTile({
       <button type="button" className="small-memory-open-btn"
         aria-label={isSelecting ? `${selected ? "Deselect" : "Select"} ${label}` : `Open ${label}`}
         aria-pressed={isSelecting ? selected : undefined}
-        onContextMenu={menu?.onContextMenu} onKeyDown={menu?.onKeyDown}
+        onContextMenu={menu?.onContextMenu || contextMenu?.onContextMenu}
+        onKeyDown={menu?.onKeyDown || contextMenu?.onKeyDown}
         onClick={event=>isSelecting ? onSelect(memory) : onPreview(memory, event.currentTarget)}>
         {isSelecting && <i aria-hidden="true">{selected ? "✓" : ""}</i>}
         <motion.span className={`calendar-memory-thumbnail ${src ? "" : "empty"}`}

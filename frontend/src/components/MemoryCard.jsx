@@ -18,6 +18,7 @@ function MemoryCard({
   onPreview,
   onPin,
   menu,
+  contextMenu,
   hiddenMode = false,
   selectionMode = false,
   selected = false,
@@ -107,6 +108,8 @@ function MemoryCard({
       ref={cardRef}
       className={`timeline-item hidden ${isVisible ? "show" : ""} ${index % 2 === 0 ? "left" : "right"} ${selectionMode ? "selection-mode" : ""} ${selected ? "selected-memory" : ""} ${hiddenMode ? "hidden-memory-item" : ""} ${isTransitionSource ? "shared-transition-source" : ""}`}
       onClick={menu ? undefined : handleDetails}
+      onContextMenu={contextMenu?.onContextMenu}
+      onKeyDown={contextMenu?.onKeyDown}
       animate={isTransitionDimmed ? "dimmed" : "visible"}
       variants={timelineItemPresenceVariants}
       initial={false}
@@ -140,6 +143,16 @@ function MemoryCard({
                 event.preventDefault();
                 handleDetails(event);
               }else{ menu.onKeyDown(event); }
+            }
+          })}
+          {...(!menu && contextMenu && {
+            role:"button", tabIndex:0, "aria-label":`Open ${memory.title}`,
+            onKeyDown:event=>{
+              if(event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")){
+                event.preventDefault();
+                event.stopPropagation();
+                handleDetails(event);
+              }
             }
           })}
           layoutId={prefersReducedMotion ? undefined : `memory-image-${memory._id}`}

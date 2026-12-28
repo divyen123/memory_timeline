@@ -3,8 +3,9 @@ import { LayoutGroup } from "framer-motion";
 import JSZip from "jszip";
 import MemoryCard from "../components/MemoryCard";
 import { AlbumDialog, MemoryAlbumsDialog } from "../components/AlbumDialog";
+import { TimelineMemoryDialog, TimelineMemoryMenu } from "../components/TimelineMemoryActions";
 import { useNavigate } from "react-router-dom";
-import { createCategoryShare, downloadMemoryImage, getImageUrl, getMemories, getMemoryImageList, getMemoryImageUrl, moveMemoriesToTrash, toggleFavorite, togglePin } from "../services/api";
+import { createCategoryShare, deleteMemory, downloadMemoryImage, getImageUrl, getMemories, getMemoryImageList, getMemoryImageUrl, hideMemory, moveMemoriesToTrash, toggleFavorite, togglePin } from "../services/api";
 import PageTransition from "../components/PageTransition";
 import MemoryTile from "../components/MemoryTile";
 import MemoryPreview from "../components/MemoryPreview";
@@ -140,6 +141,10 @@ function MemoryTimeline() {
   const [selection, setSelection] = useState(null);
   const [choosingAlbum, setChoosingAlbum] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [memoryMenu, setMemoryMenu] = useState(null);
+  const [memoryActionDialog, setMemoryActionDialog] = useState(null);
+  const [memoryActionBusy, setMemoryActionBusy] = useState(false);
+  const [memoryActionError, setMemoryActionError] = useState("");
   const isSelecting = selection !== null;
   const allLoadedSelected = isSelecting && memories.length > 0 && memories.every(memory=>selection.has(memory._id));
   const [exportCategory, setExportCategory] = useState("All");
@@ -166,6 +171,8 @@ function MemoryTimeline() {
   const lastSoundReminderRef = useRef("");
   const reminderMenuRef = useRef(null);
   const filterMenuRef = useRef(null);
+  const exportMenuRef = useRef(null);
+  const selectButtonRef = useRef(null);
   const memoriesRef = useRef([]);
   const pinReconcileVersionRef = useRef(0);
   const listRequestVersionRef = useRef(0);
@@ -375,7 +382,7 @@ function MemoryTimeline() {
   }, [shouldVirtualizeTimeline, updateVirtualRange]);
 
   useEffect(() => {
-    if(!showReminderPanel && !showFilterMenu){
+    if(!showReminderPanel && !showFilterMenu && exportPanel !== "menu"){
       return;
     }
 
@@ -389,6 +396,10 @@ function MemoryTimeline() {
       if(showFilterMenu && filterMenuRef.current && !filterMenuRef.current.contains(target)){
         setShowFilterMenu(false);
       }
+
+      if(exportPanel === "menu" && exportMenuRef.current && !exportMenuRef.current.contains(target)){
+        setExportPanel(null);
+      }
     };
 
     document.addEventListener("pointerdown", closeOpenPanels);
@@ -396,7 +407,19 @@ function MemoryTimeline() {
     return () => {
       document.removeEventListener("pointerdown", closeOpenPanels);
     };
-  }, [showFilterMenu, showReminderPanel]);
+  }, [showFilterMenu, showReminderPanel, exportPanel]);
+
+  useEffect(() => {
+    if(exportPanel !== "menu"){ return; }
+    const closeOnEscape = (event) => {
+      if(event.key === "Escape"){
+        setExportPanel(null);
+        selectButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [exportPanel]);
 
   useEffect(() => {
     const target = loadMoreRef.current;
@@ -478,6 +501,100 @@ function MemoryTimeline() {
     setPreviewMemory(current => current?._id === id
       ? {...current, favorite}
       : current);
+  };
+
+  const openMemoryMenu = (memory, event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const trigger = event.currentTarget;
+    const rect = trigger.getBoundingClientRect();
+    const pointer = event.type === "contextmenu";
+    setMemoryMenu({
+      memory, trigger,
+      x:pointer ? event.clientX : rect.left + rect.width / 2,
+      y:pointer ? event.clientY : rect.bottom + 4
+    });
+  };
+
+  const memoryMenuHandlers = memory => ({
+    onContextMenu:event=>openMemoryMenu(memory, event),
+    onKeyDown:event=>{
+      if(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")){
+        openMemoryMenu(memory, event);
+      }
+    }
+  });
+
+  const closeMemoryMenu = restoreFocus => {
+    if(restoreFocus){
+      const trigger = memoryMenu?.trigger;
+      (trigger?.querySelector(".memory-photo-wrap[tabindex]") || trigger)?.focus({preventScroll:true});
+    }
+    setMemoryMenu(null);
+  };
+
+  const chooseMemoryAction = async (type, menu) => {
+    const {memory} = menu;
+    if(type === "edit"){
+      navigate("/add", {state:{...memory, returnToPreview:false}});
+    }else if(type === "favorite"){
+      try{
+        await handleFavorite(memory._id);
+        setMessage(memory.favorite ? "Removed from favorites" : "Added to favorites");
+      }catch(error){
+        setMessage(error.response?.data?.message || "Unable to update favorite");
+      }
+    }else{
+      setMemoryActionError("");
+      setMemoryActionDialog({...menu, type, selection:new Map([[memory._id, memory]])});
+    }
+  };
+
+  const closeMemoryAction = () => {
+    if(memoryActionBusy){ return; }
+    const trigger = memoryActionDialog?.trigger;
+    (trigger?.querySelector(".memory-photo-wrap[tabindex]") || trigger)?.focus({preventScroll:true});
+    setMemoryActionDialog(null);
+    setMemoryActionError("");
+  };
+
+  const confirmMemoryAction = async () => {
+    if(!memoryActionDialog || memoryActionBusy){ return; }
+    const {type, memory} = memoryActionDialog;
+    setMemoryActionBusy(true);
+    setMemoryActionError("");
+    try{
+      if(type === "delete"){ await deleteMemory(memory._id); }
+      else{ await hideMemory(memory._id); }
+      const queryKey = listQueryKeyRef.current;
+      const version = ++listRequestVersionRef.current;
+      pinReconcileVersionRef.current++;
+      setLoading(false);
+      setMemories(current=>current.filter(item=>item._id !== memory._id));
+      setSelection(current=>{
+        if(!current?.has(memory._id)){ return current; }
+        const next = new Map(current);
+        next.delete(memory._id);
+        return next;
+      });
+      setMemoryActionDialog(null);
+      setMessage(type === "delete" ? "Memory moved to bin" : "Memory hidden");
+      // Refresh loaded pages after removal so the next page keeps its boundary.
+      try{
+        const result = await fetchLoadedMemoryPages(page);
+        if(listRequestVersionRef.current === version && listQueryKeyRef.current === queryKey){
+          setMemories(result.memories);
+          setPage(result.page);
+          setMoreForQuery(result.hasMore ? queryKey : null);
+        }
+      }catch{
+        // The action succeeded. A later page load can reconcile the list.
+      }
+    }catch(error){
+      setMemoryActionError(error.response?.data?.message || "Unable to update this memory");
+    }finally{
+      setMemoryActionBusy(false);
+    }
   };
 
   const handlePin = async (memory) => {
@@ -987,7 +1104,7 @@ function MemoryTimeline() {
 
   useEffect(() => {
     if(showSearch){
-      searchInputRef.current?.focus();
+      searchInputRef.current?.focus({preventScroll:true});
     }
   }, [showSearch]);
 
@@ -1018,7 +1135,8 @@ function MemoryTimeline() {
   const renderSmallMemoryCard = (memory, className) => (
     <MemoryTile key={memory._id} memory={memory} className={className}
       isSelecting={isSelecting} selected={selection?.has(memory._id)} onSelect={toggleMemorySelection}
-      onPreview={openPreviewMemory} onPin={handlePin} pinning={pinningMemoryIds.includes(memory._id)} />
+      onPreview={openPreviewMemory} onPin={handlePin} pinning={pinningMemoryIds.includes(memory._id)}
+      contextMenu={memoryMenuHandlers(memory)} />
   );
 
   const getReminderKey = (memory) => (
@@ -1241,6 +1359,7 @@ function MemoryTimeline() {
                 const shouldClose = showSearch || searchText;
                 setShowSearch(!shouldClose);
                 if(shouldClose){
+                  searchInputRef.current?.blur();
                   setSearchText("");
                 }
               }}
@@ -1252,7 +1371,8 @@ function MemoryTimeline() {
               ref={searchInputRef}
               className="timeline-search"
               type="search"
-              placeholder="Search memories"
+              placeholder="Search"
+              aria-label="Search memories"
               value={searchText}
               onChange={(e)=>setSearchText(e.target.value)}
               onKeyDown={(event)=>{
@@ -1262,18 +1382,20 @@ function MemoryTimeline() {
               }}
               onFocus={()=>setShowSearch(true)}
               tabIndex={showSearch || searchText ? 0 : -1}
+              aria-hidden={!showSearch && !searchText}
             />
-            {(showSearch || searchText) && (
-              <button
-                type="button"
-                className="timeline-search-go"
-                aria-label="Open typed location"
-                title="Open typed location"
-                onClick={openHiddenImagesShortcut}
-              >
-                &#8594;
-              </button>
-            )}
+            <button
+              type="button"
+              className="timeline-search-go"
+              aria-label="Open typed location"
+              title="Open typed location"
+              disabled={!showSearch && !searchText}
+              tabIndex={showSearch || searchText ? 0 : -1}
+              aria-hidden={!showSearch && !searchText}
+              onClick={openHiddenImagesShortcut}
+            >
+              &#8594;
+            </button>
           </div>
 
           <div className="timeline-filter-menu" ref={filterMenuRef}>
@@ -1347,15 +1469,41 @@ function MemoryTimeline() {
           >
             <span className="timeline-control-glyph" aria-hidden="true">➕</span>
           </button>
-          <button type="button" className={`timeline-action-btn ${isSelecting ? "active" : ""}`}
-            title="Select memories" aria-label="Select memories" aria-pressed={isSelecting}
-            disabled={exporting} onClick={isSelecting ? ()=>setSelection(null) : startSelection}>
-            <svg aria-hidden="true" width="1.12em" height="1.12em" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="5" />
-              <path d="m7.5 12 3 3 6-6" />
-            </svg>
-          </button>
+          <div className="timeline-select-menu" ref={exportMenuRef}
+            onBlur={(event)=>{
+              if(exportPanel === "menu" && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)){
+                setExportPanel(null);
+              }
+            }}>
+            <button type="button" ref={selectButtonRef}
+              className={`timeline-action-btn ${isSelecting || exportPanel === "menu" ? "active" : ""}`}
+              title="Select memories" aria-label="Select memories" aria-expanded={exportPanel === "menu"}
+              aria-controls={exportPanel === "menu" ? "timeline-export-menu" : undefined}
+              disabled={exporting} onClick={()=>setExportPanel(exportPanel === "menu" ? null : "menu")}>
+              <svg aria-hidden="true" width="1.12em" height="1.12em" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <path d="m7.5 12 3 3 6-6" />
+              </svg>
+            </button>
+            {exportPanel === "menu" && (
+              <div className="timeline-export-popover" id="timeline-export-menu">
+                <button type="button" onClick={handleExportAll}>
+                  <strong>Export all</strong>
+                  <small>Download every memory</small>
+                </button>
+                <button type="button" onClick={startSelection}>
+                  <strong>Export selected</strong>
+                  <small>Choose memories from the timeline</small>
+                </button>
+                <button type="button" onClick={()=>setExportPanel("filter")}>
+                  <strong>Export by filter</strong>
+                  <small>Category, date, or favorites</small>
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="timeline-toolbar-secondary">
           <button type="button" className="timeline-action-btn" title="Albums" aria-label="Albums"
             onClick={()=>navigate("/albums")}><span className="timeline-control-glyph" aria-hidden="true">📁</span></button>
           <button
@@ -1366,15 +1514,6 @@ function MemoryTimeline() {
             onClick={()=>setViewMode(nextViewMode)}
           >
             <span className="timeline-control-glyph" aria-hidden="true">{VIEW_MODE_ICONS[nextViewMode]}</span>
-          </button>
-          <button
-            type="button"
-            className={`timeline-action-btn export-image-btn ${exportPanel ? "active" : ""}`}
-            title="Export memories"
-            aria-label="Export memories"
-            aria-expanded={Boolean(exportPanel)}
-            onClick={()=>setExportPanel(exportPanel ? null : "menu")}
-          >
           </button>
           <button
             type="button"
@@ -1395,23 +1534,8 @@ function MemoryTimeline() {
             👤
           </button>
           </div>
+          </div>
 
-          {exportPanel === "menu" && (
-            <div className="timeline-export-popover">
-              <button type="button" onClick={handleExportAll}>
-                <strong>Export all</strong>
-                <small>Download every memory</small>
-              </button>
-              <button type="button" onClick={startSelection}>
-                <strong>Export selected</strong>
-                <small>Choose memories from the timeline</small>
-              </button>
-              <button type="button" onClick={()=>setExportPanel("filter")}>
-                <strong>Export by filter</strong>
-                <small>Category, date, or favorites</small>
-              </button>
-            </div>
-          )}
         </div>
 
         {isSelecting && (
@@ -1515,6 +1639,7 @@ function MemoryTimeline() {
                 selectionMode={isSelecting}
                 selected={selection?.has(memory._id)}
                 onSelect={()=>toggleMemorySelection(memory)}
+                contextMenu={memoryMenuHandlers(memory)}
               />
             ))}
 
@@ -1627,6 +1752,23 @@ function MemoryTimeline() {
           </div>
         </div>
       </div>
+    )}
+
+    {memoryMenu && <TimelineMemoryMenu menu={memoryMenu} onClose={closeMemoryMenu} onAction={chooseMemoryAction} />}
+    {memoryActionDialog?.type === "folder" ? (
+      <MemoryAlbumsDialog selection={memoryActionDialog.selection} onClose={closeMemoryAction} folderMode
+        onAdded={(album, result)=>{
+          if(result.memoryIds.includes(memoryActionDialog.memory._id)){
+            setMemories(current=>current.map(memory=>memory._id === memoryActionDialog.memory._id &&
+              !memory.albumIds?.includes(album._id)
+              ? {...memory, albumIds:[...(memory.albumIds || []), album._id]} : memory));
+          }
+          setMemoryActionDialog(null);
+          setMessage(result.addedCount ? `Added to ${album.name}` : `Already in ${album.name}`);
+        }} />
+    ) : memoryActionDialog && (
+      <TimelineMemoryDialog dialog={memoryActionDialog} onClose={closeMemoryAction}
+        onConfirm={confirmMemoryAction} busy={memoryActionBusy} error={memoryActionError} />
     )}
 
     <MemoryPreview preview={preview} setMessage={setMessage} handlePin={handlePin}

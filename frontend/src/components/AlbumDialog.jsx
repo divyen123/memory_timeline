@@ -25,7 +25,7 @@ export function AlbumDialog({title, onClose, children, nameInput, saving = false
   );
 }
 
-export function MemoryAlbumsDialog({memoryId, selection, onClose, onChanged, onAdded}) {
+export function MemoryAlbumsDialog({memoryId, selection, onClose, onChanged, onAdded, folderMode = false}) {
   const bulk = Boolean(selection);
   const [albums, setAlbums] = useState([]);
   const [included, setIncluded] = useState([]);
@@ -111,7 +111,7 @@ export function MemoryAlbumsDialog({memoryId, selection, onClose, onChanged, onA
   const destination = albums.find(album=>album._id === target);
   const canSubmit = !busy && page > 0 && (creating ? name.trim() : destination);
   return (
-    <AlbumDialog title={bulk ? "Add to album" : "Add to albums"} onClose={onClose} saving={saving}>
+    <AlbumDialog title={folderMode ? "Add to folder" : bulk ? "Add to album" : "Add to albums"} onClose={onClose} saving={saving}>
       <p>{bulk
         ? `${selection.size} ${selection.size === 1 ? "memory" : "memories"} selected. Existing entries will be skipped.`
         : "Choose any albums for this memory."}</p>
@@ -140,7 +140,7 @@ export function MemoryAlbumsDialog({memoryId, selection, onClose, onChanged, onA
       {bulk && albums.length > 0 && (
         <label className="album-choice">
           <input type="radio" name="destination" checked={creating} disabled={busy} onChange={()=>setTarget("new")} />
-          <span>Create a new album</span>
+          <span>{folderMode ? "Create a new folder" : "Create a new album"}</span>
         </label>
       )}
       {page > 0 && <form className="album-inline-form" onSubmit={event=>{
@@ -150,7 +150,8 @@ export function MemoryAlbumsDialog({memoryId, selection, onClose, onChanged, onA
         {creating && <>
           <div className="album-quick-preview">
             <FolderPreview compact album={{name, ...preview}} color={color ?? defaultColor} />
-            <input aria-label="New album name" placeholder="New album name" maxLength={80} disabled={busy}
+            <input aria-label={folderMode ? "New folder name" : "New album name"}
+              placeholder={folderMode ? "New folder name" : "New album name"} maxLength={80} disabled={busy}
               value={name} onChange={event=>setName(event.target.value)} />
           </div>
           <AlbumColorField compact color={color} onChange={setColor} busy={busy} />
@@ -158,7 +159,7 @@ export function MemoryAlbumsDialog({memoryId, selection, onClose, onChanged, onA
         <div className="album-dialog-actions">
           <button type="button" disabled={saving} onClick={onClose}>{bulk ? "Cancel" : "Done"}</button>
           <button className="album-save-button" disabled={!canSubmit}>
-            {saving ? "Saving…" : creating ? "Create and add" : "Add to album"}
+            {saving ? "Saving…" : creating ? "Create and add" : folderMode ? "Add to folder" : "Add to album"}
           </button>
         </div>
       </form>}

@@ -1229,7 +1229,7 @@ function MemoryTimeline() {
         </button>
 
         <div className="timeline-controls-shell">
-          <div className={`timeline-controls toolbar-icons-${settings.toolbarIconStyle || "box"}`}>
+          <div className={`timeline-controls toolbar-icons-${settings.toolbarIconStyle || "box"} ${settings.toolbarIconSize >= 30 || settings.toolbarButtonStretch >= 1.35 ? "toolbar-wide" : ""}`}>
           <div className={`timeline-search-shell ${showSearch || searchText ? "open" : ""}`}>
             <button
               type="button"

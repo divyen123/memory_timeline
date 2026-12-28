@@ -92,7 +92,7 @@ const descriptionText = value=>{
   return new DOMParser().parseFromString(html, "text/html").body.textContent.trim();
 };
 
-export function TimelineMemoryDialog({dialog, onClose, onConfirm, busy, error}) {
+export function TimelineMemoryDialog({dialog, onClose, onView, onConfirm, busy, error}) {
   const {type, memory} = dialog;
   if(type === "info"){
     const count = memory.images?.length || (memory.image ? 1 : 0);
@@ -112,7 +112,12 @@ export function TimelineMemoryDialog({dialog, onClose, onConfirm, busy, error}) 
           ))}
         </dl>
         {description && <p className="timeline-info-description">{description}</p>}
-        <div className="album-dialog-actions"><button type="button" onClick={onClose}>Done</button></div>
+        <div className="album-dialog-actions">
+          <button type="button" data-modal-close onClick={onClose}>Done</button>
+          <button type="button" className="album-save-button" data-modal-close onClick={()=>onView(memory)}>
+            View memory
+          </button>
+        </div>
       </AlbumDialog>
     );
   }

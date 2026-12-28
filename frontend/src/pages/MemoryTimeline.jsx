@@ -1853,6 +1853,12 @@ function MemoryTimeline({gpu}) {
         }} />
     ) : memoryActionDialog && (
       <TimelineMemoryDialog dialog={memoryActionDialog} onClose={closeMemoryAction}
+        onView={memory=>{
+          const trigger = memoryActionDialog.trigger;
+          const source = trigger?.querySelector(".memory-photo-wrap[tabindex]") || trigger;
+          setMemoryActionDialog(null);
+          openPreviewMemory(memory, source);
+        }}
         onConfirm={confirmMemoryAction} busy={memoryActionBusy} error={memoryActionError} />
     )}
 

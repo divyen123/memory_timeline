@@ -2790,12 +2790,11 @@ transform:scale(1.1);
 
 .logout-confirm-card{
   position:relative;
-  width:min(640px,calc(100vw - 48px));
-  max-height:calc(100dvh - 48px);
-  padding:clamp(30px,4vw,48px);
-  overflow:hidden;
+  width:min(420px,calc(100vw - 32px));
+  max-height:calc(100dvh - 32px);
+  padding:24px;
   border:1px solid rgba(255,255,255,0.28);
-  border-radius:38px;
+  border-radius:24px;
   color:white;
   background:
     radial-gradient(ellipse at 50% 0,rgba(255,92,154,0.23),transparent 55%),
@@ -2819,17 +2818,17 @@ transform:scale(1.1);
 
 .logout-confirm-icon{
   position:relative;
-  width:88px;
-  height:88px;
+  width:52px;
+  height:52px;
   display:grid;
   place-items:center;
-  margin:0 auto 24px;
+  margin:0 auto 12px;
   border:1px solid rgba(255,255,255,0.24);
-  border-radius:28px;
+  border-radius:16px;
   background:linear-gradient(145deg,#ff4b7d,#6c63ff);
   box-shadow:0 16px 42px rgba(255,75,125,0.28);
   font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
-  font-size:40px;
+  font-size:24px;
   line-height:1;
 }
 
@@ -2849,17 +2848,17 @@ transform:scale(1.1);
 .logout-confirm-copy h2{
   margin:0;
   font-family:Poppins,"Segoe UI",Arial,sans-serif;
-  font-size:clamp(25px,3vw,36px);
+  font-size:clamp(20px,2.5vw,24px);
   line-height:1.2;
   letter-spacing:-0.4px;
 }
 
 .logout-confirm-copy span{
   display:block;
-  max-width:490px;
-  margin:20px auto 0;
+  max-width:350px;
+  margin:10px auto 0;
   color:rgba(255,255,255,0.68);
-  font-size:18px;
+  font-size:14px;
   line-height:1.55;
 }
 
@@ -2867,15 +2866,15 @@ transform:scale(1.1);
   position:relative;
   display:grid;
   grid-template-columns:1fr 1fr;
-  gap:16px;
-  margin-top:36px;
+  gap:10px;
+  margin-top:20px;
 }
 
 .logout-confirm-actions button{
-  min-height:54px;
-  padding:12px 18px;
-  border-radius:18px;
-  font-size:16px;
+  min-height:40px;
+  padding:8px 12px;
+  border-radius:12px;
+  font-size:14px;
   transition:
     transform 0.22s ease,
     background 0.22s ease,
@@ -3017,16 +3016,16 @@ body.light.button-glass-on .logout-cancel-btn:hover{
 
   .logout-confirm-card{
     width:min(360px,100%);
-    padding:25px 20px 20px;
-    border-radius:24px;
+    padding:20px;
+    border-radius:20px;
   }
 
   .logout-confirm-icon{
-    width:56px;
-    height:56px;
-    margin-bottom:15px;
-    border-radius:18px;
-    font-size:26px;
+    width:48px;
+    height:48px;
+    margin-bottom:12px;
+    border-radius:14px;
+    font-size:23px;
   }
 
   .logout-confirm-copy p{
@@ -3041,18 +3040,18 @@ body.light.button-glass-on .logout-cancel-btn:hover{
   .logout-confirm-copy span{
     max-width:290px;
     margin-top:11px;
-    font-size:15px;
+    font-size:14px;
     line-height:1.5;
   }
 
   .logout-confirm-actions{
     gap:10px;
-    margin-top:21px;
+    margin-top:16px;
   }
 
   .logout-confirm-actions button{
-    min-height:42px;
-    padding:10px 14px;
+    min-height:40px;
+    padding:8px 12px;
     border-radius:12px;
     font-size:13px;
   }

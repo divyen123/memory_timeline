@@ -3479,21 +3479,34 @@ body.light .about-modal-details{
 }
 
 .timeline-controls{
-  width:min(820px,94vw);
+  --toolbar-button-width:calc(var(--toolbar-button-size) * var(--toolbar-button-stretch));
+  --toolbar-gap:min(var(--toolbar-control-gap),1vw);
+  --toolbar-search-width:var(--toolbar-button-width);
+  width:calc(8px + 9 * var(--toolbar-button-width) + var(--toolbar-search-width) + 9 * var(--toolbar-gap));
+  max-width:100%;
+  min-width:0;
+  padding-inline:4px;
   display:flex;
-  flex-wrap:wrap;
+  flex-wrap:nowrap;
   align-items:center;
   justify-content:center;
-  gap:var(--toolbar-control-gap, 12px);
+  gap:var(--toolbar-gap);
   margin:0 0 6px;
   position:relative;
   z-index:5;
-  --toolbar-button-width:var(--toolbar-button-size);
+}
+
+.timeline-controls:has(.timeline-search-shell.open){
+  --toolbar-search-width:min(264px,32vw);
+}
+
+.timeline-controls > :is(button,.timeline-filter-menu,.timeline-search-shell){
+  flex:0 0 auto;
 }
 
 .timeline-controls-shell{
   position:relative;
-  width:min(820px,94vw);
+  width:100%;
   display:flex;
   justify-content:center;
 }
@@ -3502,11 +3515,31 @@ body.light .about-modal-details{
   z-index:70;
 }
 
+@media (max-width:1800px){
+  .timeline-controls{
+    overflow-x:auto;
+    justify-content:safe center;
+    scrollbar-width:thin;
+    padding:8px 4px;
+    margin:-8px 0;
+    overscroll-behavior-x:contain;
+  }
+
+  .timeline-controls .timeline-filter-popover,
+  .timeline-controls .timeline-export-popover{
+    position:fixed;
+    top:120px;
+    left:50%;
+    right:auto;
+    translate:-50% 0;
+  }
+}
+
 .timeline-search-shell{
   width:var(--toolbar-button-width);
   height:var(--toolbar-button-size);
   display:grid;
-  grid-template-columns:var(--toolbar-button-width) 0fr;
+  grid-template-columns:100% minmax(0,1fr) 0;
   align-items:center;
   overflow:hidden;
   border-radius:var(--toolbar-radius);
@@ -3514,12 +3547,12 @@ body.light .about-modal-details{
   border:1px solid rgba(255,255,255,0.22);
   box-shadow:0 12px 30px rgba(0,0,0,0.18);
   backdrop-filter:blur(14px);
-  transition:grid-template-columns 0.36s ease, width 0.36s ease, background 0.25s ease, box-shadow 0.25s ease;
+  transition:width 0.3s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .timeline-search-shell.open{
-  width:min(320px,42vw);
-  grid-template-columns:var(--toolbar-button-width) 1fr 30px;
+  width:var(--toolbar-search-width);
+  grid-template-columns:min(var(--toolbar-button-width),var(--toolbar-button-size)) minmax(0,1fr) 34px;
   background:linear-gradient(135deg,rgba(255,255,255,0.16),rgba(255,255,255,0.07));
   border-color:rgba(255,255,255,0.3);
   box-shadow:0 16px 38px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.18);
@@ -3533,9 +3566,10 @@ body.light .about-modal-details{
 
 .timeline-search{
   min-width:0;
-  height:var(--toolbar-button-size);
+  height:100%;
+  min-height:0;
   margin-bottom:0;
-  padding:0 18px 0 8px;
+  padding:0 8px;
   border:0;
   border-radius:0;
   background:transparent;
@@ -3630,6 +3664,29 @@ body.light .timeline-search-go:hover{
 
 .timeline-filter-menu{
   position:relative;
+  width:var(--toolbar-button-width);
+}
+
+.timeline-controls .timeline-icon-control{
+  width:100%;
+}
+
+.timeline-control-glyph,
+.timeline-controls .timeline-action-btn > svg,
+.timeline-controls .export-image-btn::before,
+.timeline-controls .timeline-action-btn[title="Settings"]::before{
+  display:inline-block;
+  transform:scaleX(var(--toolbar-button-stretch));
+}
+
+.timeline-controls .filter-funnel-icon{
+  flex:none;
+  transform:scaleX(var(--toolbar-button-stretch));
+}
+
+.timeline-search-shell .timeline-icon-control{
+  height:100%;
+  min-height:0;
 }
 
 .filter-toggle,
@@ -3655,24 +3712,14 @@ body.toolbar-icons-circle{
   --toolbar-radius:999px;
 }
 
-body.toolbar-icons-separate .timeline-controls{
-  --toolbar-button-width:var(--toolbar-button-size);
-}
-
-body.toolbar-icons-pill .timeline-controls{
-  --toolbar-radius:999px;
-  --toolbar-button-width:calc(var(--toolbar-button-size) * var(--toolbar-button-stretch, 1));
-}
-
+body.toolbar-icons-pill .timeline-controls,
 body.toolbar-icons-soft .timeline-controls{
   --toolbar-radius:999px;
-  --toolbar-button-width:var(--toolbar-button-size);
 }
 
 body.toolbar-icons-minimal .timeline-controls{
   --toolbar-radius:12px;
   --toolbar-control-gap:var(--toolbar-wide-control-gap);
-  --toolbar-button-width:calc(var(--toolbar-button-size) * var(--toolbar-button-stretch, 1));
 }
 
 body.toolbar-icons-circle .timeline-search-shell,
@@ -3877,8 +3924,8 @@ body.toolbar-icons-separate .filter-icon-control.active .filter-funnel-icon::aft
 
 .timeline-filter-popover{
   position:absolute;
-  top:68px;
-  right:0;
+  top:calc(100% + 10px);
+  left:0;
   width:min(286px,86vw);
   padding:14px;
   display:grid;
@@ -4109,9 +4156,19 @@ body.light .export-selection-bar{
   box-shadow:none;
 }
 
-.export-selection-bar button:not(.export-confirm-btn){
+.export-selection-bar button:not(.export-confirm-btn,.selection-delete-btn){
   background:rgba(142,141,170,.2);
   color:inherit;
+}
+
+.export-selection-bar button.selection-delete-btn{
+  background:rgba(255,77,109,.18);
+  color:#ffb6c5;
+}
+
+body.light .export-selection-bar .selection-delete-btn{
+  background:rgba(191,49,80,.12);
+  color:#a51e40;
 }
 
 .export-selection-bar button:hover{
@@ -7509,15 +7566,6 @@ body:not(.button-glass-on) .preview-actions .preview-image-info-btn:hover{
     padding:24px 18px 20px;
   }
 
-  .timeline-search-shell.open{
-    width:calc(90vw - 136px);
-    min-width:190px;
-  }
-
-  .timeline-filter-popover{
-    right:-68px;
-  }
-
   .reminder-alert-actions{
     grid-template-columns:1fr;
   }
@@ -9151,36 +9199,18 @@ body.light .days-counter{
   }
 
   .timeline-controls-shell{
-    width:100%;
-    max-width:360px;
+    width:calc(100vw - 24px);
   }
 
   .timeline-controls{
-    margin:0;
-    gap:8px;
-    width:min(100%,calc(5 * var(--toolbar-button-width) + 32px));
-    --toolbar-button-size:40px;
-    --toolbar-icon-font-size:19px;
+    --toolbar-gap:min(var(--toolbar-control-gap),8px);
   }
 
-  .timeline-search-shell{
-    width:var(--toolbar-button-width);
-    height:var(--toolbar-button-size);
-    grid-template-columns:var(--toolbar-button-width) 0fr;
-    border-radius:var(--toolbar-radius);
-  }
-
-  .timeline-search-shell.open{
-    width:min(286px,100%);
-    min-width:0;
-    flex-basis:100%;
-    grid-template-columns:var(--toolbar-button-width) 1fr;
+  .timeline-controls:has(.timeline-search-shell.open){
+    --toolbar-search-width:min(248px,80vw);
   }
 
   .timeline-search{
-    height:40px;
-    min-height:40px;
-    padding:0 12px 0 4px;
     font-size:15px;
   }
 
@@ -9188,18 +9218,7 @@ body.light .days-counter{
   .timeline-icon-control,
   .timeline-action-btn,
   .timeline-toolbar button{
-    width:var(--toolbar-button-width);
-    height:var(--toolbar-button-size);
     min-height:var(--toolbar-button-size);
-    border-radius:var(--toolbar-radius);
-  }
-
-  .export-image-btn::before{
-    font-size:20px;
-  }
-
-  .filter-funnel-icon{
-    transform:scale(0.76);
   }
 
   .timeline-filter-popover{
@@ -9207,6 +9226,7 @@ body.light .days-counter{
     top:108px;
     left:16px;
     right:16px;
+    translate:none;
     width:auto;
     max-height:calc(100dvh - 148px);
     padding:16px;
@@ -9291,7 +9311,8 @@ body.light .days-counter{
 
   .export-selection-bar{
     top:calc(64px + env(titlebar-area-height, 0px));
-    width:min(100%,400px);
+    width:min(400px,calc(100vw - 24px));
+    margin-inline:0;
     padding:10px;
     gap:8px;
     align-items:stretch;
@@ -9304,7 +9325,7 @@ body.light .days-counter{
   }
 
   .export-selection-bar button{
-    padding:8px 10px;
+    padding:8px;
     min-width:0;
   }
 
@@ -9595,6 +9616,15 @@ body.light .days-counter{
 }
 
 @media (max-width:420px){
+  .selection-trash-dialog h2{
+    font-size:clamp(1rem,6.4vw,1.4rem);
+  }
+
+  .selection-trash-dialog .album-dialog-actions button{
+    font-size:min(1rem,16px);
+    padding-inline:10px;
+  }
+
   .container{
     padding-right:12px;
     padding-left:12px;
@@ -9606,29 +9636,6 @@ body.light .days-counter{
 
   .login-actions{
     grid-template-columns:1fr;
-  }
-
-  .timeline-search-shell{
-    width:var(--toolbar-button-width);
-    height:var(--toolbar-button-size);
-    grid-template-columns:var(--toolbar-button-width) 0fr;
-  }
-
-  .timeline-search-shell.open{
-    width:min(280px,100%);
-    grid-template-columns:var(--toolbar-button-width) 1fr;
-  }
-
-  .filter-toggle,
-  .timeline-icon-control,
-  .timeline-action-btn{
-    width:var(--toolbar-button-width);
-    height:var(--toolbar-button-size);
-    min-height:var(--toolbar-button-size);
-  }
-
-  .export-image-btn::before{
-    font-size:19px;
   }
 
   .calendar-grid{
@@ -9646,6 +9653,11 @@ body.light .days-counter{
 }
 
 @media (max-width:360px){
+  .export-selection-bar button{
+    padding-inline:5px;
+    font-size:12px;
+  }
+
   .profile-info-list{
     grid-template-columns:1fr;
   }
@@ -14044,31 +14056,6 @@ body.pure-white-theme .timeline-action-btn[title="Settings"]::before{
   text-shadow:none;
 }
 
-@media (min-width:761px){
-  .timeline-controls-shell{
-    width:min(740px,92vw);
-  }
-
-  .timeline-controls{
-    width:min(740px,92vw);
-    --toolbar-button-size:48px;
-    --toolbar-icon-font-size:21px;
-    --toolbar-control-gap:9px;
-    --toolbar-wide-control-gap:10px;
-  }
-}
-
-@media (max-width:760px){
-  .timeline-controls-shell{
-    max-width:330px;
-  }
-
-  .timeline-search{
-    height:36px;
-    min-height:36px;
-  }
-}
-
 @media (max-width:760px){
   .profile-summary-main{
     flex-direction:column;
@@ -14819,10 +14806,6 @@ body.light .timeline-controls.toolbar-icons-soft .timeline-action-btn{
   -webkit-backdrop-filter:none !important;
 }
 
-.timeline-controls.toolbar-icons-pill{
-  --toolbar-button-width:calc(var(--toolbar-button-size) * var(--toolbar-button-stretch, 1));
-}
-
 .timeline-controls.toolbar-icons-pill .timeline-search-shell:not(.open),
 .timeline-controls.toolbar-icons-pill .timeline-icon-control,
 .timeline-controls.toolbar-icons-pill .filter-toggle,
@@ -14834,11 +14817,6 @@ body.light .timeline-controls.toolbar-icons-soft .timeline-action-btn{
   box-shadow:0 12px 30px color-mix(in srgb, var(--button-bg-color) 24%, transparent) !important;
   backdrop-filter:none !important;
   -webkit-backdrop-filter:none !important;
-}
-
-.timeline-controls.toolbar-icons-minimal{
-  --toolbar-button-width:calc(var(--toolbar-button-size) * var(--toolbar-button-stretch, 1));
-  --toolbar-control-gap:var(--toolbar-wide-control-gap);
 }
 
 .timeline-controls.toolbar-icons-minimal .timeline-search-shell:not(.open),

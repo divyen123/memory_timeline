@@ -4,7 +4,7 @@ import { FolderPreview, MemoryCover } from "./AlbumArtwork";
 import { defaultColor as albumDefaultColor, pickDefaultColor } from "./albumAppearance";
 import { AlbumColorField } from "./AlbumColorPicker";
 
-export function AlbumDialog({title, onClose, children, nameInput, saving = false}) {
+export function AlbumDialog({title, onClose, children, nameInput, saving = false, className = ""}) {
   const ref = useRef(null);
   useEffect(()=>{
     const dialog = ref.current;
@@ -14,7 +14,7 @@ export function AlbumDialog({title, onClose, children, nameInput, saving = false
     return ()=>dialog.close();
   }, [nameInput]);
   return (
-    <dialog ref={ref} className="album-dialog" aria-label={title}
+    <dialog ref={ref} className={`album-dialog ${className}`.trim()} aria-label={title}
       onCancel={event=>{ event.preventDefault(); if(!saving){ onClose(); } }}
       onClick={(event)=>{ if(!saving && event.target === event.currentTarget){ onClose(); } }}>
       <div className="album-dialog-content">
@@ -209,7 +209,7 @@ export function AlbumMemoriesDialog({albumId, onClose, onAdded}) {
     finally{ setBusy(false); }
   };
   return (
-    <AlbumDialog title="Choose memories" onClose={onClose}>
+    <AlbumDialog className="album-glass-dialog album-memory-picker" title="Choose memories" onClose={onClose}>
       <input type="search" placeholder="Search memories" aria-label="Search memories"
         value={search} onChange={event=>setSearch(event.target.value)} />
       {error && <p role="alert">{error}</p>}
@@ -225,8 +225,10 @@ export function AlbumMemoriesDialog({albumId, onClose, onAdded}) {
         ))}
       </div>
       {busy && <p role="status">Loading…</p>}
-      {hasMore && <button type="button" disabled={busy} onClick={()=>load(page+1, false)}>Load more memories</button>}
-      <button type="button" onClick={onClose}>Done</button>
+      <div className="album-dialog-actions">
+        {hasMore && <button type="button" disabled={busy} onClick={()=>load(page+1, false)}>Load more memories</button>}
+        <button className="album-save-button" type="button" onClick={onClose}>Done</button>
+      </div>
     </AlbumDialog>
   );
 }

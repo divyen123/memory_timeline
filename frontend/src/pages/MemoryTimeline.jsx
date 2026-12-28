@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { LayoutGroup } from "framer-motion";
 import JSZip from "jszip";
 import MemoryCard from "../components/MemoryCard";
-import { MemoryAlbumsDialog } from "../components/AlbumDialog";
+import { AlbumDialog, MemoryAlbumsDialog } from "../components/AlbumDialog";
 import { useNavigate } from "react-router-dom";
-import { createCategoryShare, downloadMemoryImage, getImageUrl, getMemories, getMemoryImageList, getMemoryImageUrl, toggleFavorite, togglePin } from "../services/api";
+import { createCategoryShare, downloadMemoryImage, getImageUrl, getMemories, getMemoryImageList, getMemoryImageUrl, moveMemoriesToTrash, toggleFavorite, togglePin } from "../services/api";
 import PageTransition from "../components/PageTransition";
 import MemoryTile from "../components/MemoryTile";
 import MemoryPreview from "../components/MemoryPreview";
@@ -80,6 +80,40 @@ const orderUniqueMemories = (items, sortOrder) => {
   return [...memoriesById.values()].sort((a, b)=>compareMemories(a, b, sortOrder));
 };
 
+function TrashSelectionDialog({selection, memories, onClose, onMoved}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const count = selection.size;
+  const outsideList = count - memories.filter(memory=>selection.has(memory._id)).length;
+  const confirm = async () => {
+    if(saving || !count){ return; }
+    setSaving(true);
+    setError("");
+    try{
+      const {data} = await moveMemoriesToTrash([...selection.keys()]);
+      onMoved(data.moved);
+    }catch(err){
+      setError(err.response?.data?.message || "Unable to move the selected memories to Trash. Please try again.");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <AlbumDialog className="album-glass-dialog selection-trash-dialog" saving={saving} onClose={onClose}
+      title={`Move ${count} ${count === 1 ? "memory" : "memories"} to Trash?`}>
+      {outsideList > 0 && <p>{outsideList} selected {outsideList === 1 ? "memory is" : "memories are"} outside the current list.</p>}
+      <p>You can restore {count === 1 ? "it" : "them"} from Trash for 30 days before permanent deletion.</p>
+      {error && <p role="alert">{error}</p>}
+      <div className="album-dialog-actions">
+        <button type="button" disabled={saving} onClick={onClose}>Cancel</button>
+        <button type="button" className="album-delete-button" disabled={saving} onClick={confirm}>
+          {saving ? "Moving…" : "Move to Trash"}
+        </button>
+      </div>
+    </AlbumDialog>
+  );
+}
+
 function MemoryTimeline() {
 
   const [memories, setMemories] = useState([]);
@@ -92,7 +126,7 @@ function MemoryTimeline() {
   const [showFavorites, setShowFavorites] = useState(false);
   const [viewMode, setViewMode] = useState(()=>loadSettings().defaultMemoryView);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
+  const [moreForQuery, setMoreForQuery] = useState(null);
   const [loading, setLoading] = useState(false);
   const [pinningMemoryIds, setPinningMemoryIds] = useState([]);
   const [showReminderPanel, setShowReminderPanel] = useState(false);
@@ -105,6 +139,7 @@ function MemoryTimeline() {
   // Retain selected records across pagination, filtering and virtualized card unmounts.
   const [selection, setSelection] = useState(null);
   const [choosingAlbum, setChoosingAlbum] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const isSelecting = selection !== null;
   const allLoadedSelected = isSelecting && memories.length > 0 && memories.every(memory=>selection.has(memory._id));
   const [exportCategory, setExportCategory] = useState("All");
@@ -146,9 +181,12 @@ function MemoryTimeline() {
     showFavorites
   ]);
   listQueryKeyRef.current = listQueryKey;
+  // A new card size or filter must load its own first page before scrolling can append more.
+  const hasMore = moreForQuery === listQueryKey;
   const shouldVirtualizeTimeline = viewMode === "timeline" && memories.length > (isMobileTimeline ? 12 : 30);
 
   const loadMemories = useCallback(async (nextPage = 1, replace = false) => {
+    if(listQueryKeyRef.current !== listQueryKey){ return; }
     const requestVersion = ++listRequestVersionRef.current;
     const requestQueryKey = listQueryKey;
 
@@ -180,7 +218,7 @@ function MemoryTimeline() {
         sortOrder
       ));
       setPage(Number(res.data?.page) || nextPage);
-      setHasMore(Boolean(res.data?.hasMore));
+      setMoreForQuery(res.data?.hasMore ? requestQueryKey : null);
     }catch{
       if(
         listRequestVersionRef.current !== requestVersion ||
@@ -193,7 +231,7 @@ function MemoryTimeline() {
         setMemories([]);
       }
       setMessage("Unable to load memories right now. Please try again.");
-      setHasMore(false);
+      setMoreForQuery(null);
     }finally{
       if(
         listRequestVersionRef.current === requestVersion &&
@@ -498,7 +536,7 @@ function MemoryTimeline() {
           ){
             setMemories(reconciled.memories);
             setPage(reconciled.page);
-            setHasMore(reconciled.hasMore);
+            setMoreForQuery(reconciled.hasMore ? pinQueryKey : null);
           }
         }catch{
           // The pin succeeded; the next list load will reconcile pagination.
@@ -903,6 +941,27 @@ function MemoryTimeline() {
     await exportMemories(selected, "Selected Memories");
   };
 
+  const handleMovedToTrash = (moved) => {
+    const remaining = memories.filter(memory=>!selection.has(memory._id));
+    const skipped = selection.size - moved;
+    setMessage([
+      moved && `Moved ${moved} ${moved === 1 ? "memory" : "memories"} to Trash`,
+      skipped && `${skipped} unavailable`
+    ].filter(Boolean).join(" · "));
+    setConfirmingDelete(false);
+    setSelection(null);
+    pinReconcileVersionRef.current++;
+    listRequestVersionRef.current++;
+    setMemories(remaining);
+
+    // Deleting shifts page boundaries. Refill only the first incomplete page.
+    setPage(Math.max(1, Math.ceil(remaining.length / memoryBatchSize)));
+    if(hasMore || loading){
+      const nextPage = hasMore ? Math.floor(remaining.length / memoryBatchSize) + 1 : 1;
+      loadMemories(nextPage, nextPage === 1);
+    }
+  };
+
   const handleFilteredExport = async () => {
     const filtered = await fetchAllMemories({
       category:exportCategory,
@@ -1074,6 +1133,10 @@ function MemoryTimeline() {
           <MemoryAlbumsDialog selection={selection} onClose={()=>setChoosingAlbum(false)}
             onAdded={handleAddedToAlbum} />
         )}
+        {confirmingDelete && selection && (
+          <TrashSelectionDialog selection={selection} memories={memories}
+            onClose={()=>setConfirmingDelete(false)} onMoved={handleMovedToTrash} />
+        )}
 
         {message && (
           <div className="toast" role="status">
@@ -1182,7 +1245,7 @@ function MemoryTimeline() {
                 }
               }}
             >
-              &#128269;
+              <span className="timeline-control-glyph" aria-hidden="true">&#128269;</span>
             </button>
 
             <input
@@ -1272,7 +1335,7 @@ function MemoryTimeline() {
             aria-label="Favorites"
             onClick={()=>setShowFavorites(!showFavorites)}
           >
-            ⭐
+            <span className="timeline-control-glyph" aria-hidden="true">⭐</span>
           </button>
         
           <button
@@ -1282,7 +1345,7 @@ function MemoryTimeline() {
             aria-label="Add New Memory"
             onClick={() => navigate("/add")}
           >
-            ➕
+            <span className="timeline-control-glyph" aria-hidden="true">➕</span>
           </button>
           <button type="button" className={`timeline-action-btn ${isSelecting ? "active" : ""}`}
             title="Select memories" aria-label="Select memories" aria-pressed={isSelecting}
@@ -1294,7 +1357,7 @@ function MemoryTimeline() {
             </svg>
           </button>
           <button type="button" className="timeline-action-btn" title="Albums" aria-label="Albums"
-            onClick={()=>navigate("/albums")}>📁</button>
+            onClick={()=>navigate("/albums")}><span className="timeline-control-glyph" aria-hidden="true">📁</span></button>
           <button
             type="button"
             className="timeline-action-btn"
@@ -1302,7 +1365,7 @@ function MemoryTimeline() {
             aria-label={`Switch to ${VIEW_MODE_LABELS[nextViewMode]}`}
             onClick={()=>setViewMode(nextViewMode)}
           >
-            {VIEW_MODE_ICONS[nextViewMode]}
+            <span className="timeline-control-glyph" aria-hidden="true">{VIEW_MODE_ICONS[nextViewMode]}</span>
           </button>
           <button
             type="button"
@@ -1320,7 +1383,7 @@ function MemoryTimeline() {
             aria-label="Trash"
             onClick={() => navigate("/trash")}
           >
-            🗑️
+            <span className="timeline-control-glyph" aria-hidden="true">🗑️</span>
           </button>
           <button
             type="button"
@@ -1365,6 +1428,10 @@ function MemoryTimeline() {
               </button>
               <button type="button" disabled={!selection.size || exporting} onClick={handleExportSelected}>
                 {exporting ? "Preparing..." : "Export"}
+              </button>
+              <button type="button" className="selection-delete-btn" disabled={!selection.size || exporting}
+                onClick={()=>setConfirmingDelete(true)}>
+                Delete
               </button>
               <button type="button" className="export-confirm-btn" disabled={!selection.size || exporting}
                 onClick={()=>setChoosingAlbum(true)}>

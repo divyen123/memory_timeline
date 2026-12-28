@@ -18,6 +18,7 @@ const {
   viewPublicShareImage,
   addMemory,
   deleteMemory,
+  moveMemoriesToTrash,
   clearAllMemories,
   deleteAccount,
   restoreMemory,
@@ -194,6 +195,7 @@ const memoryImagesUpload = (req, res, next) => {
 router.get("/memories", authMiddleware, getMemories);
 router.get("/memories/hidden", authMiddleware, getHiddenMemories);
 router.get("/memories/trash", authMiddleware, getTrashMemories);
+router.post("/memories/trash", authMiddleware, moveMemoriesToTrash);
 router.post("/memories/trash/restore", authMiddleware, restoreMemories);
 router.post("/memories/trash/permanent-delete", authMiddleware, permanentlyDeleteMemories);
 router.delete("/memories/trash/empty", authMiddleware, emptyTrash);

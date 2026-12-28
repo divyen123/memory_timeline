@@ -170,6 +170,7 @@ export const addMemory = (data)=>API.post("/memories",data);
 
 /* DELETE MEMORY */
 export const deleteMemory = (id)=>API.delete(`/memories/${id}`);
+export const moveMemoriesToTrash = (ids)=>API.post("/memories/trash", {ids});
 export const clearAllMemories = ()=>API.delete("/memories");
 export const getTrashMemories = ()=>API.get("/memories/trash");
 export const getHiddenMemories = ()=>API.get("/memories/hidden");

@@ -82,7 +82,7 @@ function AlbumEditorDialog({album, onClose, onSaved}) {
     finally{ setBusy(false); }
   };
   return (
-    <AlbumDialog title={album ? "Edit album" : "Create album"} onClose={onClose} nameInput={nameInput}>
+    <AlbumDialog className="album-glass-dialog" title={album ? "Edit album" : "Create album"} onClose={onClose} nameInput={nameInput}>
       <form className="album-name-form" onSubmit={save}>
         <FolderPreview album={album ? {...album, name:trimmedName || album.name} : {name, imageCount:0}}
           color={color ?? baseColor} />

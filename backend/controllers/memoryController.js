@@ -522,6 +522,11 @@ const activeMemoryQuery = (extra = {}) => ({
   hiddenAt:null
 });
 
+const trashTimestamps = () => {
+  const deletedAt = new Date();
+  return {deletedAt, trashExpiresAt:new Date(deletedAt.getTime() + TRASH_RETENTION_MS)};
+};
+
 const trashMemoryQuery = (extra = {}) => ({
   ...extra,
   deletedAt:trusted({$exists:true, $ne:null})
@@ -817,8 +822,7 @@ exports.deleteMemory = async (req,res)=>{
       return res.status(404).json({message:"Memory not found"});
     }
 
-    memory.deletedAt = new Date();
-    memory.trashExpiresAt = new Date(Date.now() + TRASH_RETENTION_MS);
+    Object.assign(memory, trashTimestamps());
     await memory.save();
 
     res.json({
@@ -831,6 +835,27 @@ exports.deleteMemory = async (req,res)=>{
     res.status(500).json(err);
   }
 
+};
+
+exports.moveMemoriesToTrash = async (req,res)=>{
+  const ids = req.body?.ids;
+  if(!Array.isArray(ids) || !ids.length ||
+    !ids.every(id=>typeof id === "string" && mongoose.isValidObjectId(id))){
+    return res.status(400).json({message:"Select valid memories to move to Trash."});
+  }
+
+  try{
+    const result = await Memory.updateMany(
+      activeMemoryQuery({
+        userId:req.user.userId,
+        _id:trusted({$in:[...new Set(ids)]})
+      }),
+      {$set:trashTimestamps()}
+    );
+    res.json({moved:result.modifiedCount});
+  }catch{
+    res.status(500).json({message:"Unable to move the selected memories to Trash."});
+  }
 };
 
 exports.hideMemory = async (req,res)=>{
@@ -914,19 +939,12 @@ exports.permanentlyDeleteHiddenMemory = async (req,res)=>{
 
 exports.clearAllMemories = async (req,res)=>{
   try{
-    const now = new Date();
-    const trashExpiresAt = new Date(now.getTime() + TRASH_RETENTION_MS);
     const result = await Memory.updateMany(
       {
         userId:req.user.userId,
         deletedAt:null
       },
-      {
-        $set:{
-          deletedAt:now,
-          trashExpiresAt
-        }
-      }
+      {$set:trashTimestamps()}
     );
     const moved = result.modifiedCount || 0;
 

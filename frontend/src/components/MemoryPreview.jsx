@@ -533,6 +533,7 @@ export default function MemoryPreview({preview, setMessage, handleFavorite, hand
       <motion.div
         key={previewMemory._id}
         className="preview-overlay"
+        data-modal-backdrop-close
         variants={activePreviewOverlayVariants}
         initial="hidden"
         animate="visible"

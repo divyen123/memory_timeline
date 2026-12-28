@@ -52,6 +52,22 @@ function Trash() {
     }
   }, [hasTrashMemories]);
 
+  useEffect(()=>{
+    if(!showActionsMenu){ return undefined; }
+    const dismissOutside = event=>{
+      if(!event.target.closest(".trash-menu-wrap")){ setShowActionsMenu(false); }
+    };
+    const dismissOnEscape = event=>{
+      if(event.key === "Escape"){ setShowActionsMenu(false); }
+    };
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("keydown", dismissOnEscape);
+    return ()=>{
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("keydown", dismissOnEscape);
+    };
+  }, [showActionsMenu]);
+
   const toggleSelection = (id) => {
     setSelectedIds((current)=> current.includes(id)
       ? current.filter((item)=>item !== id)

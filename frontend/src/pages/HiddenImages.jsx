@@ -491,6 +491,7 @@ function HiddenImages() {
             <motion.div
               key={previewMemory._id}
               className="preview-overlay hidden-preview-overlay"
+              data-modal-backdrop-close
               variants={previewOverlayVariants}
               initial="hidden"
               animate="visible"
@@ -499,6 +500,9 @@ function HiddenImages() {
             >
               <motion.div
                 className="preview-dialog hidden-preview-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-label={previewMemory.title}
                 layout={!prefersReducedMotion}
                 variants={previewDialogVariants}
                 initial="hidden"

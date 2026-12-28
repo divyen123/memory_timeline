@@ -7,15 +7,16 @@ import { TimelineMemoryDialog, TimelineMemoryMenu } from "../components/Timeline
 import TimelineBackgroundMenu from "../components/TimelineBackgroundMenu";
 import { InviteDialog, JumpToDateDialog } from "../components/TimelineDialogs";
 import TimelineSlideshow from "../components/TimelineSlideshow";
-import { CalendarDays, EyeOff, X } from "lucide-react";
+import { CalendarDays, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { createCategoryShare, deleteMemory, downloadMemoryImage, getImageUrl, getMemories, getMemoryImageList, getMemoryImageUrl, hideMemory, moveMemoriesToTrash, toggleFavorite, togglePin } from "../services/api";
+import { createCategoryShare, deleteMemory, downloadMemoryImage, getImageUrl, getMemories, getMemoryImageList, getMemoryImageUrl, hideMemory, moveMemoriesToTrash, toggleFavorite, togglePin, updateAppearanceSettings } from "../services/api";
 import PageTransition from "../components/PageTransition";
 import MemoryTile from "../components/MemoryTile";
 import MemoryPreview from "../components/MemoryPreview";
 import useMemoryPreview from "../components/useMemoryPreview";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
-import { loadSettings, SETTINGS_PREVIEW_EVENT, SETTINGS_UPDATED_EVENT } from "../settings";
+import { getDeviceProfile, loadSettings, saveSettings, SETTINGS_PREVIEW_EVENT, SETTINGS_UPDATED_EVENT } from "../settings";
+import { getAuthenticatedUserId } from "../auth";
 import { playAppSound } from "../sound";
 import { shareUrl } from "../share";
 
@@ -1180,6 +1181,22 @@ function MemoryTimeline({gpu}) {
       ? new Date(dateFilter.period).toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"})
       : dateFilter?.period;
 
+  const changeBackground = async theme=>{
+    const profile = getDeviceProfile();
+    const nextSettings = saveSettings({
+      ...loadSettings(profile),
+      animationBackgroundTheme:theme,
+      ...(theme !== "static" ? {defaultTheme:"dark"} : {})
+    }, profile);
+    if(getAuthenticatedUserId()){
+      try{
+        await updateAppearanceSettings(profile, nextSettings);
+      }catch{
+        setMessage("Background saved locally. Cloud sync is currently unavailable.");
+      }
+    }
+  };
+
   const runTimelineAction = action=>{
     if(VIEW_MODES.includes(action)){
       setViewMode(action);
@@ -1200,6 +1217,8 @@ function MemoryTimeline({gpu}) {
       applyDate(dateFilter?.onThisDay ? null : {onThisDay:getTodayKey()});
     }else if(action === "privacy"){
       setPrivacy(value=>!value);
+    }else if(action.startsWith("background-")){
+      changeBackground(action.slice("background-".length));
     }else if(action === "appearance"){
       navigate("/profile#appearance");
     }else if(action === "about"){
@@ -1583,14 +1602,11 @@ function MemoryTimeline({gpu}) {
 
         </div>
 
-        {(privacy || dateFilter) && (
+        {dateFilter && (
           <div className="timeline-status-actions">
-            {dateFilter && <button type="button" onClick={()=>applyDate(null)} aria-label="Show all dates">
+            <button type="button" onClick={()=>applyDate(null)} aria-label="Show all dates">
               <CalendarDays/>{dateLabel}<X/>
-            </button>}
-            {privacy && <button type="button" onClick={()=>setPrivacy(false)} aria-label="Turn off privacy mode">
-              <EyeOff/>Privacy mode<X/>
-            </button>}
+            </button>
           </div>
         )}
 
@@ -1735,6 +1751,7 @@ function MemoryTimeline({gpu}) {
     {!tool && !previewMemory && !preview.memoryToDelete && !memoryActionDialog &&
       !choosingAlbum && !confirmingDelete && !exportPanel && !activeReminder && (
       <TimelineBackgroundMenu view={viewMode} sort={sortOrder} gpu={gpu} privacy={privacy}
+        background={settings.animationBackgroundTheme || "static"}
         canPlay={memories.length > 0 && !loading && !pinningMemoryIds.length}
         exporting={exporting} selectedCount={selection?.size} onThisDay={Boolean(dateFilter?.onThisDay)}
         onOpen={()=>{

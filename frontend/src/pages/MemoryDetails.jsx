@@ -310,6 +310,9 @@ function MemoryDetails() {
     {carouselIndex !== null && (
       <div
         className="carousel-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Memory image viewer"
         onPointerDown={handleCarouselDragStart}
         onPointerUp={handleCarouselDragEnd}
         onPointerCancel={()=>{ carouselDragRef.current = null; }}

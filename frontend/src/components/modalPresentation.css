@@ -1,0 +1,139 @@
+body{
+  --popup-surface:linear-gradient(145deg,rgba(65,68,103,.76),rgba(24,26,53,.88) 70%);
+  --popup-solid:#272943;
+  --popup-border:rgba(255,255,255,.25);
+  --popup-text:#fff;
+  --popup-shadow:0 24px 70px rgba(3,5,22,.42),inset 0 1px 0 rgba(255,255,255,.17);
+  --popup-dim:rgba(5,7,22,.62);
+  --popup-duration:160ms;
+}
+
+body.light{
+  --popup-surface:linear-gradient(145deg,rgba(255,255,255,.88),rgba(244,235,255,.82) 75%);
+  --popup-solid:#f5effb;
+  --popup-border:rgba(100,75,135,.24);
+  --popup-text:#2e2140;
+  --popup-shadow:0 24px 70px rgba(57,30,84,.23),inset 0 1px 0 rgba(255,255,255,.8);
+  --popup-dim:rgba(38,24,58,.43);
+}
+
+body :is(.logout-confirm-card,.confirm-dialog,.preview-dialog,.preview-confirm-dialog,
+  .reminder-alert-card,.about-modal,.first-profile-card,.album-dialog,.mt-onboarding-shell,
+  .reminder-popover,.timeline-filter-popover,.trash-actions-menu,.album-context-menu):not(.timeline-slideshow){
+  color:var(--popup-text);
+  background:var(--popup-surface);
+  border-color:var(--popup-border);
+  box-shadow:var(--popup-shadow);
+  -webkit-backdrop-filter:blur(24px) saturate(145%);
+  backdrop-filter:blur(24px) saturate(145%);
+}
+
+body.glass-containers-off :is(.logout-confirm-card,.confirm-dialog,.preview-dialog,.preview-confirm-dialog,
+  .reminder-alert-card,.about-modal,.first-profile-card,.album-dialog,.mt-onboarding-shell,
+  .reminder-popover,.timeline-filter-popover,.trash-actions-menu,.album-context-menu):not(.timeline-slideshow){
+  background:var(--popup-solid);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+
+body :is(.logout-confirm-overlay,.confirm-overlay,.preview-overlay,.preview-confirm,
+  .about-modal-overlay,.reminder-alert-overlay,.first-profile-overlay){
+  background-color:var(--popup-dim);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+
+body.light :is(.logout-confirm-overlay,.confirm-overlay,.preview-overlay,.preview-confirm,
+  .about-modal-overlay,.reminder-alert-overlay,.first-profile-overlay){
+  background-color:var(--popup-dim);
+}
+
+body .mt-onboarding-shell{
+  --popup-surface:linear-gradient(145deg,rgba(35,39,76,.94),rgba(15,17,43,.94));
+  --popup-text:#fff;
+}
+
+body dialog[open]::backdrop{
+  background:var(--popup-dim);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+
+body.light :is(.reminder-alert-card,.preview-confirm-dialog,.first-profile-card) :is(p,span){
+  color:inherit;
+}
+
+body :is(.confirm-dialog,.preview-confirm-dialog,.first-profile-card,.album-dialog[open],
+  .reminder-alert-card,.mt-onboarding-shell,.reminder-popover,.timeline-filter-popover,
+  .trash-actions-menu,.album-context-menu){
+  animation:popup-surface-in var(--popup-duration) ease-out both;
+}
+
+body :is(.confirm-overlay,.first-profile-overlay,.reminder-alert-overlay,.carousel-overlay){
+  animation:popup-backdrop-in var(--popup-duration) ease-out both;
+}
+
+body dialog[open]::backdrop{
+  animation:popup-backdrop-in var(--popup-duration) ease-out both;
+}
+
+body [data-modal-closing]{
+  animation:popup-layer-out var(--popup-duration) ease-in both !important;
+}
+
+body dialog[data-modal-closing]{
+  animation:popup-dialog-out var(--popup-duration) ease-in both !important;
+}
+
+body dialog[data-modal-closing]::backdrop{
+  animation:popup-layer-out var(--popup-duration) ease-in both !important;
+}
+
+body [data-modal-closing] :is(.logout-confirm-card,.confirm-dialog,.preview-dialog,.preview-confirm-dialog,
+  .reminder-alert-card,.about-modal,.first-profile-card,.mt-onboarding-shell){
+  animation:popup-surface-out var(--popup-duration) ease-in both !important;
+}
+
+@keyframes popup-surface-in{
+  from{opacity:0;scale:.98}
+  to{opacity:1;scale:1}
+}
+
+@keyframes popup-surface-out{
+  from{scale:1}
+  to{scale:.98}
+}
+
+@keyframes popup-backdrop-in{
+  from{background-color:transparent}
+}
+
+@keyframes popup-layer-out{
+  from{opacity:1}
+  to{opacity:0}
+}
+
+@keyframes popup-dialog-out{
+  from{opacity:1;scale:1}
+  to{opacity:0;scale:.98}
+}
+
+body :is(.logout-confirm-card,.confirm-dialog,.preview-dialog,.preview-confirm-dialog,
+  .reminder-alert-card,.about-modal,.first-profile-card,.album-dialog,.mt-onboarding-shell)
+  :focus-visible,
+body .album-dialog:focus-visible{
+  outline:2px solid #ff83aa;
+  outline-offset:3px;
+}
+
+@media (prefers-reduced-motion:reduce){
+  body :is(.logout-confirm-overlay,.confirm-overlay,.preview-overlay,.preview-confirm,
+    .about-modal-overlay,.reminder-alert-overlay,.first-profile-overlay,.mt-onboarding-overlay,
+    .logout-confirm-card,.confirm-dialog,.preview-dialog,.preview-confirm-dialog,.reminder-alert-card,
+    .about-modal,.first-profile-card,.album-dialog,.mt-onboarding-shell,[data-modal-closing]),
+  body :is(.reminder-popover,.timeline-filter-popover,.trash-actions-menu,.album-context-menu,.carousel-overlay,.logout-overlay,.logout-card),
+  body dialog::backdrop{
+    animation:none !important;
+    transition:none !important;
+  }
+}

@@ -2781,23 +2781,30 @@ transform:scale(1.1);
   display:grid;
   place-items:center;
   padding:24px;
-  background:rgba(5,6,20,0.56);
-  backdrop-filter:blur(12px);
+  background:rgba(5,6,20,0.48);
+  backdrop-filter:blur(14px) saturate(115%);
+  -webkit-backdrop-filter:blur(14px) saturate(115%);
+  overscroll-behavior:contain;
   animation:logoutOverlayIn 0.22s ease both;
 }
 
 .logout-confirm-card{
   position:relative;
-  width:min(440px,calc(100vw - 48px));
-  padding:32px;
+  width:min(640px,calc(100vw - 48px));
+  max-height:calc(100dvh - 48px);
+  padding:clamp(30px,4vw,48px);
   overflow:hidden;
-  border:1px solid rgba(255,255,255,0.2);
-  border-radius:28px;
+  border:1px solid rgba(255,255,255,0.28);
+  border-radius:38px;
   color:white;
   background:
-    radial-gradient(circle at 50% 0,rgba(255,75,125,0.16),transparent 40%),
-    rgba(27,28,57,0.94);
-  box-shadow:0 28px 90px rgba(0,0,0,0.46);
+    radial-gradient(ellipse at 50% 0,rgba(255,92,154,0.23),transparent 55%),
+    linear-gradient(145deg,rgba(71,74,110,0.57),rgba(26,27,56,0.78) 65%);
+  backdrop-filter:blur(24px) saturate(150%);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);
+  box-shadow:0 28px 90px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.16);
+  overscroll-behavior:contain;
+  overflow-y:auto;
   text-align:center;
   animation:logoutConfirmIn 0.32s cubic-bezier(0.2,0.82,0.2,1) both;
 }
@@ -2812,17 +2819,17 @@ transform:scale(1.1);
 
 .logout-confirm-icon{
   position:relative;
-  width:68px;
-  height:68px;
+  width:88px;
+  height:88px;
   display:grid;
   place-items:center;
-  margin:0 auto 18px;
+  margin:0 auto 24px;
   border:1px solid rgba(255,255,255,0.24);
-  border-radius:22px;
+  border-radius:28px;
   background:linear-gradient(145deg,#ff4b7d,#6c63ff);
   box-shadow:0 16px 42px rgba(255,75,125,0.28);
   font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
-  font-size:31px;
+  font-size:40px;
   line-height:1;
 }
 
@@ -2842,17 +2849,17 @@ transform:scale(1.1);
 .logout-confirm-copy h2{
   margin:0;
   font-family:Poppins,"Segoe UI",Arial,sans-serif;
-  font-size:26px;
+  font-size:clamp(25px,3vw,36px);
   line-height:1.2;
   letter-spacing:-0.4px;
 }
 
 .logout-confirm-copy span{
   display:block;
-  max-width:350px;
-  margin:14px auto 0;
+  max-width:490px;
+  margin:20px auto 0;
   color:rgba(255,255,255,0.68);
-  font-size:14px;
+  font-size:18px;
   line-height:1.55;
 }
 
@@ -2860,15 +2867,15 @@ transform:scale(1.1);
   position:relative;
   display:grid;
   grid-template-columns:1fr 1fr;
-  gap:12px;
-  margin-top:26px;
+  gap:16px;
+  margin-top:36px;
 }
 
 .logout-confirm-actions button{
-  min-height:46px;
+  min-height:54px;
   padding:12px 18px;
-  border-radius:14px;
-  font-size:14px;
+  border-radius:18px;
+  font-size:16px;
   transition:
     transform 0.22s ease,
     background 0.22s ease,
@@ -2918,7 +2925,7 @@ body.light .logout-confirm-card{
   color:#2e2140;
   background:
     radial-gradient(circle at 50% 0,rgba(255,75,125,0.17),transparent 42%),
-    rgba(255,246,255,0.94);
+    rgba(255,246,255,0.76);
   box-shadow:0 28px 80px rgba(70,28,91,0.28);
 }
 
@@ -3034,7 +3041,7 @@ body.light.button-glass-on .logout-cancel-btn:hover{
   .logout-confirm-copy span{
     max-width:290px;
     margin-top:11px;
-    font-size:12px;
+    font-size:15px;
     line-height:1.5;
   }
 

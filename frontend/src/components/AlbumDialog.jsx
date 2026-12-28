@@ -14,7 +14,7 @@ export function AlbumDialog({title, onClose, children, nameInput, saving = false
     return ()=>dialog.close();
   }, [nameInput]);
   return (
-    <dialog ref={ref} className={`album-dialog ${className}`.trim()} aria-label={title}
+    <dialog ref={ref} className={`album-dialog ${className}`.trim()} aria-label={title} data-modal-busy={saving || undefined}
       onCancel={event=>{ event.preventDefault(); if(!saving){ onClose(); } }}
       onClick={(event)=>{ if(!saving && event.target === event.currentTarget){ onClose(); } }}>
       <div className="album-dialog-content">

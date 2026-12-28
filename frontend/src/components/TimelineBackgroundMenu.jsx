@@ -4,8 +4,9 @@ import {
   ArrowDownAZ, ArrowDownWideNarrow, ArrowUpWideNarrow, CalendarDays, CalendarSearch,
   Check, ChevronLeft, ChevronRight, Cpu, Download, EyeOff, FileDown, History, Images,
   Info, LayoutGrid, ListFilter, MonitorPlay, PanelsTopLeft, Palette, SquareCheckBig,
-  UserPlus, WandSparkles, Zap, Gauge, Leaf
+  UserPlus, WandSparkles, Zap, Gauge, Leaf, Settings2
 } from "lucide-react";
+import { ANIMATED_BACKGROUND_OPTIONS } from "../constants/animatedBackgroundOptions";
 import "./TimelineBackgroundMenu.css";
 
 const excluded = [
@@ -78,7 +79,7 @@ export default function TimelineBackgroundMenu({onOpen, ...props}){
   return createPortal(<TimelineMenu origin={origin} close={close} {...props} />, document.body);
 }
 
-function getActions({onAction, view, sort, gpu, privacy, onThisDay, canPlay, exporting, selectedCount}){
+function getActions({onAction, view, sort, gpu, privacy, background, onThisDay, canPlay, exporting, selectedCount}){
   const option = (label, icon, value, checked) => ({label, icon, checked, run:()=>onAction(value)});
   return [
     {label:"Export", icon:Download, disabled:exporting, items:[
@@ -106,7 +107,11 @@ function getActions({onAction, view, sort, gpu, privacy, onThisDay, canPlay, exp
       option("Medium", Gauge, "gpu-medium", gpu.mode === "medium"),
       option("Low", Leaf, "gpu-low", gpu.mode === "low")
     ]},
-    option("Appearance", Palette, "appearance"),
+    {label:"Appearance", icon:Palette, items:[
+      ...ANIMATED_BACKGROUND_OPTIONS.map(({value, label})=>
+        option(label, Palette, `background-${value}`, background === value)),
+      {...option("Advanced settings", Settings2, "appearance"), divider:true}
+    ]},
     option("Privacy mode", EyeOff, "privacy", privacy),
     {...option("About", Info, "about"), divider:true},
     option("Invite", UserPlus, "invite")

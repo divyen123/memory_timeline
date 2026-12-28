@@ -17,6 +17,7 @@ import ReminderWidget from "./components/ReminderWidget";
 import AnimatedBackground from "./components/AnimatedBackground";
 import ClickSpark from "./components/ClickSpark";
 import useGpuLoad from "./components/useGpuLoad";
+import useModalInteractionLock from "./components/useModalInteractionLock";
 import { getAppearanceSettings, logoutUser, updateAppearanceSettings } from "./services/api";
 import { reconcilePushSubscription, unsubscribeFromPushNotifications } from "./pushNotifications";
 import {
@@ -36,6 +37,7 @@ import { syncInstalledAppThemeColor } from "./installedAppTheme";
 
 import "./App.css";
 import "./components/timelineCardPhotos.css";
+import "./components/modalPresentation.css";
 
 const FONT_SIZE_MAP = {
   small:"14px",
@@ -72,6 +74,8 @@ const hexToRgbString = (color, fallback = "22, 23, 42") => {
 };
 
 function App(){
+
+  useModalInteractionLock();
 
   const [deviceProfile,setDeviceProfile] = useState(()=>getDeviceProfile());
   const [settings,setSettings] = useState(()=>loadSettings(deviceProfile));
@@ -354,8 +358,6 @@ function App(){
       return undefined;
     }
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     logoutCancelRef.current?.focus();
 
     const handleKeyDown = (event) => {
@@ -367,7 +369,6 @@ function App(){
     window.addEventListener("keydown", handleKeyDown);
 
     return ()=>{
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   },[showLogoutConfirm]);
@@ -424,8 +425,9 @@ function App(){
       {showLogoutConfirm && !loggingOut && (
         <div
           className="logout-confirm-overlay"
+          data-modal-backdrop-close
           role="presentation"
-          onMouseDown={(event)=>{
+          onClick={(event)=>{
             if(event.target === event.currentTarget){
               cancelLogout();
             }

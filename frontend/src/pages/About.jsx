@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import PageTransition from "../components/PageTransition";
 
@@ -39,6 +39,7 @@ const aboutCards = [
 const heroDescription = "A simple, personal memory organizer for preserving special moments in a clear visual timeline.";
 
 function About(){
+  const reducedMotion = useReducedMotion();
   const navigate = useNavigate();
   const [selectedCardIndex, setSelectedCardIndex] = useState(null);
   const [typedDescription, setTypedDescription] = useState("");
@@ -143,11 +144,12 @@ function About(){
           {selectedCard && (
             <motion.div
               className="about-modal-overlay"
+              data-modal-backdrop-close
               role="presentation"
-              initial={{ opacity:0 }}
+              initial={reducedMotion ? false : { opacity:0 }}
               animate={{ opacity:1 }}
-              exit={{ opacity:0 }}
-              transition={{ duration:0.2, ease:"easeOut" }}
+              exit={{ opacity:reducedMotion ? 1 : 0 }}
+              transition={{ duration:reducedMotion ? 0 : 0.2, ease:"easeOut" }}
               onClick={()=>setSelectedCardIndex(null)}
             >
               <motion.section
@@ -155,10 +157,10 @@ function About(){
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="about-modal-title"
-                initial={{ opacity:0, y:24, scale:0.94 }}
+                initial={reducedMotion ? false : { opacity:0, y:24, scale:0.94 }}
                 animate={{ opacity:1, y:0, scale:1 }}
-                exit={{ opacity:0, y:18, scale:0.96 }}
-                transition={{ type:"spring", stiffness:260, damping:24 }}
+                exit={reducedMotion ? { opacity:1 } : { opacity:0, y:18, scale:0.96 }}
+                transition={reducedMotion ? { duration:0 } : { type:"spring", stiffness:260, damping:24 }}
                 onClick={(event)=>event.stopPropagation()}
               >
                 <span className="about-modal-index">

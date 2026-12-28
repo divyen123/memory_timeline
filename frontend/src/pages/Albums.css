@@ -261,8 +261,8 @@ body.light .album-dialog { background:#f5f3fa; color:#242038; border-color:rgba(
   width:min(380px,92vw);
   max-height:92dvh;
 }
-.new-album-color { display:grid; gap:14px; }
-.new-album-color-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.album-color-field { display:grid; gap:14px; }
+.album-color-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .album-dialog .album-default-color {
   min-height:32px;
   padding:5px 11px;
@@ -350,15 +350,9 @@ body.light .album-dialog { background:#f5f3fa; color:#242038; border-color:rgba(
 .album-custom-color input::-webkit-color-swatch-wrapper { padding:0; }
 .album-custom-color input::-webkit-color-swatch { border:none; border-radius:6px; }
 .album-custom-color input::-moz-color-swatch { border:none; border-radius:6px; }
-.album-color-actions {
-  justify-content:space-between;
-  border-top:1px solid color-mix(in srgb,currentColor 16%,transparent);
-  padding-top:16px;
-  font-size:15px;
-}
 @media (max-height:630px) {
   .album-dialog-content:has(.album-name-form .album-color-preview) { padding:12px 16px; gap:10px; }
-  .album-name-form:has(.album-color-preview), .album-name-form .new-album-color { gap:10px; }
+  .album-name-form:has(.album-color-preview), .album-name-form .album-color-field { gap:10px; }
   .album-name-form .album-color-preview { margin:0; }
 }
 @media (max-width:760px) {

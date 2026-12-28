@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { folderInk, swatches } from "./albumAppearance";
 
-export function AlbumColorPicker({color, onChange, busy}) {
+function AlbumColorPicker({color, onChange, busy}) {
   return (
     <>
       <div className="album-swatches" role="group" aria-label="Folder colors">
@@ -27,11 +27,11 @@ export function AlbumColorPicker({color, onChange, busy}) {
   );
 }
 
-export function NewAlbumColorField({color, onChange, busy, compact = false}) {
+export function AlbumColorField({color, onChange, busy, compact = false}) {
   const [expanded, setExpanded] = useState(!compact);
   return (
-    <div className="new-album-color">
-      <div className="new-album-color-heading">
+    <div className="album-color-field">
+      <div className="album-color-heading">
         {compact ? (
           <button type="button" className="album-color-toggle" aria-expanded={expanded}
             onClick={()=>setExpanded(open=>!open)}>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createAlbum, getAlbums, getMemories, getMemory, setAlbumMemory, updateAlbum } from "../services/api";
 import { FolderPreview, MemoryCover } from "./AlbumArtwork";
 import { pickDefaultColor } from "./albumAppearance";
-import { NewAlbumColorField } from "./AlbumColorPicker";
+import { AlbumColorField } from "./AlbumColorPicker";
 
 export function AlbumDialog({title, onClose, children, nameInput}) {
   const ref = useRef(null);
@@ -108,7 +108,7 @@ export function MemoryAlbumsDialog({memoryId, onClose, onChanged}) {
           <input aria-label="New album name" placeholder="New album name" maxLength={80}
             value={name} onChange={event=>setName(event.target.value)} />
         </div>
-        <NewAlbumColorField compact color={color} onChange={setColor} busy={busy} />
+        <AlbumColorField compact color={color} onChange={setColor} busy={busy} />
         <div className="album-dialog-actions">
           <button type="button" onClick={onClose}>Done</button>
           <button className="album-save-button" disabled={busy || !name.trim()}>Create and add</button>

@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlbumCoverDialog, AlbumDialog, AlbumMemoriesDialog } from "../components/AlbumDialog";
 import { FolderPreview, MemoryCover } from "../components/AlbumArtwork";
-import { pickDefaultColor } from "../components/albumAppearance";
-import AlbumFolders, { AlbumColorDialog } from "../components/AlbumFolders";
-import { NewAlbumColorField } from "../components/AlbumColorPicker";
+import { defaultColor, pickDefaultColor } from "../components/albumAppearance";
+import AlbumFolders from "../components/AlbumFolders";
+import { AlbumColorField } from "../components/AlbumColorPicker";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
 import PageTransition from "../components/PageTransition";
 import { createAlbum, deleteAlbum, getAlbum, getAlbumMemories, getAlbums, setAlbumMemory, updateAlbum } from "../services/api";
@@ -47,31 +47,41 @@ function usePages(fetchPage, field) {
   return {items, setItems, hasMore, busy, error, reload:()=>load(1, true), more:()=>load(page+1, false)};
 }
 
-function AlbumNameDialog({album, onClose, onSaved}) {
+function AlbumEditorDialog({album, onClose, onSaved}) {
   const nameInput = useRef(null);
   const [name, setName] = useState(album?.name || "");
-  const [color, setColor] = useState(null);
-  const [defaultColor] = useState(pickDefaultColor);
+  const initialColor = album?.color ?? null;
+  const [color, setColor] = useState(initialColor);
+  const [baseColor] = useState(()=>album ? defaultColor(album) : pickDefaultColor());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const trimmedName = name.trim();
+  const changes = {};
+  if(trimmedName !== album?.name){ changes.name = trimmedName; }
+  if(color !== initialColor){ changes.color = color; }
+  const canSave = !busy && trimmedName && Object.keys(changes).length > 0;
   const save = async (event)=>{
     event.preventDefault();
-    if(!name.trim()){ return; }
+    if(!canSave){ return; }
     setBusy(true);
+    setError("");
     try{
-      const {data} = album ? await updateAlbum(album._id, {name:name.trim()}) : await createAlbum(name.trim(), color, defaultColor);
+      const {data} = album
+        ? await updateAlbum(album._id, changes)
+        : await createAlbum(trimmedName, color, baseColor);
       onSaved(data.album);
       onClose();
     }catch(err){ setError(err.response?.data?.message || "Unable to save album"); }
     finally{ setBusy(false); }
   };
   return (
-    <AlbumDialog title={album ? "Rename album" : "Create album"} onClose={onClose} nameInput={nameInput}>
+    <AlbumDialog title={album ? "Edit album" : "Create album"} onClose={onClose} nameInput={nameInput}>
       <form className="album-name-form" onSubmit={save}>
-        {!album && <FolderPreview album={{name, imageCount:0}} color={color ?? defaultColor} />}
-        <label>Album name<input ref={nameInput} maxLength={80} value={name} onChange={event=>setName(event.target.value)} /></label>
-        {!album && <NewAlbumColorField color={color} onChange={setColor} busy={busy} />}
-        <button className="album-save-button" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save"}</button>
+        <FolderPreview album={album ? {...album, name:trimmedName || album.name} : {name, imageCount:0}}
+          color={color ?? baseColor} />
+        <label>Album name<input ref={nameInput} maxLength={80} value={name} disabled={busy} onChange={event=>setName(event.target.value)} /></label>
+        <AlbumColorField color={color} onChange={setColor} busy={busy} />
+        <button className="album-save-button" disabled={!canSave}>{busy ? "Saving…" : "Save"}</button>
       </form>
       {error && <p role="alert">{error}</p>}
     </AlbumDialog>
@@ -150,9 +160,8 @@ function AlbumList() {
       {busy && <p role="status">Loading…</p>}
       {hasMore && <button type="button" disabled={busy} onClick={more}>Load more albums</button>}
       {dialog?.type === "delete" && <AlbumDeleteDialog album={dialog.album} onClose={()=>setDialog(null)} onDeleted={deleted} />}
-      {dialog?.type === "color" && <AlbumColorDialog album={dialog.album} onClose={()=>setDialog(null)} onSaved={saved} />}
-      {(dialog?.type === "create" || dialog?.type === "rename") && (
-        <AlbumNameDialog album={dialog.album} onClose={()=>setDialog(null)} onSaved={saved} />
+      {(dialog?.type === "create" || dialog?.type === "edit") && (
+        <AlbumEditorDialog album={dialog.album} onClose={()=>setDialog(null)} onSaved={saved} />
       )}
     </>
   );

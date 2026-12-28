@@ -1113,15 +1113,6 @@ function Profile() {
 
               <div className="settings-section-title">Appearance</div>
 
-              <label className="settings-toggle">
-                <input
-                  type="checkbox"
-                  checked={appSettings.timelineCardBlur}
-                  onChange={(e)=>updateSetting("timelineCardBlur", e.target.checked)}
-                />
-                <span>Blur timeline card photos</span>
-              </label>
-
               <div className="settings-row">
                 <label className="settings-field">
                   <span>Top buttons placement</span>
@@ -1439,32 +1430,42 @@ function Profile() {
               )}
               </fieldset>
 
-              {!isMobileProfile && (
-                <>
-                  <div className="settings-section-title">Memory Hover</div>
+              <div className="settings-section-title">Timeline cards</div>
+              <div className="settings-row">
+                <label className="settings-toggle">
+                  <input
+                    type="checkbox"
+                    checked={appSettings.timelineCardBlur}
+                    onChange={(e)=>updateSetting("timelineCardBlur", e.target.checked)}
+                  />
+                  <span>Blur timeline card photos</span>
+                </label>
+                {!isMobileProfile && (
+                  <>
+                    <label className="settings-toggle">
+                      <input
+                        type="checkbox"
+                        checked={appSettings.hoverEnabled}
+                        onChange={(e)=>updateSetting("hoverEnabled", e.target.checked)}
+                      />
+                      <span>Enable memory hover</span>
+                    </label>
 
-                  <label className="settings-toggle">
-                    <input
-                      type="checkbox"
-                      checked={appSettings.hoverEnabled}
-                      onChange={(e)=>updateSetting("hoverEnabled", e.target.checked)}
-                    />
-                    <span>Enable memory hover</span>
-                  </label>
-
-                  <label className="settings-field">
-                    <span>Hover size</span>
-                    <input
-                      type="range"
-                      min="1"
-                      max="1.14"
-                      step="0.01"
-                      value={appSettings.hoverScale}
-                      onChange={(e)=>updateSetting("hoverScale", Number(e.target.value))}
-                    />
-                  </label>
-                </>
-              )}
+                    <label className="settings-field" style={{opacity:appSettings.hoverEnabled ? 1 : 0.5}}>
+                      <span>Hover size</span>
+                      <input
+                        type="range"
+                        min="1"
+                        max="1.14"
+                        step="0.01"
+                        value={appSettings.hoverScale}
+                        disabled={!appSettings.hoverEnabled}
+                        onChange={(e)=>updateSetting("hoverScale", Number(e.target.value))}
+                      />
+                    </label>
+                  </>
+                )}
+              </div>
 
               <div className="settings-section-title">Backup, Sound & Notifications</div>
 

@@ -1,0 +1,13 @@
+body:not(.timeline-card-blur) .timeline-card .memory-thumbnail-image{
+  filter:none;
+  transition:transform 0.55s ease;
+}
+
+body.timeline-card-blur .timeline-card .memory-thumbnail-image{
+  filter:blur(2.8px);
+}
+
+body.timeline-card-blur:not(.memory-hover-off) .timeline-card:hover .memory-thumbnail-image,
+body.timeline-card-blur .timeline-card:focus-within .memory-thumbnail-image{
+  filter:none;
+}

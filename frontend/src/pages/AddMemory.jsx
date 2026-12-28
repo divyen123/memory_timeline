@@ -20,7 +20,7 @@ const ACCEPTED_IMAGE_TYPES = new Set([
 const ACCEPTED_IMAGE_EXTENSIONS = [".jpg",".jpeg",".png",".webp"];
 const FULL_IMAGE_MAX_EDGE = 1200;
 const FULL_IMAGE_QUALITY = 0.82;
-const THUMBNAIL_MAX_EDGE = 220;
+const THUMBNAIL_MAX_EDGE = 640;
 const THUMBNAIL_QUALITY = 0.58;
 
 const isAcceptedImage = (file) => {

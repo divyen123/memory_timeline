@@ -19,6 +19,7 @@ export const defaultSettings = {
   tileCardShape:"square",
   defaultMemoryView:"timeline",
   cardBorderRadius:16,
+  timelineCardBlur:false,
   topButtonsPosition:"right",
   topButtonsIconStyle:"circle",
   topButtonsSize:50,
@@ -133,6 +134,9 @@ export const normalizeSettings = (settings = {}) => {
     ...defaultSettings,
     ...normalizedInput,
     animationBackgroundTheme,
+    timelineCardBlur:typeof normalizedInput.timelineCardBlur === "boolean"
+      ? normalizedInput.timelineCardBlur
+      : defaultSettings.timelineCardBlur,
     defaultTheme:isStaticBackgroundTheme ? (normalizedInput.defaultTheme || defaultSettings.defaultTheme) : "dark",
     reminderLeadDays:Number(normalizedInput.reminderLeadDays) || defaultSettings.reminderLeadDays,
     defaultMemoryView:["timeline", "calendar", "compact"].includes(normalizedInput.defaultMemoryView)

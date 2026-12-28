@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const fs = require("fs/promises");
 const path = require("path");
+const { getCardThumbnail } = require("../services/cardThumbnailService");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const sanitizeHtml = require("sanitize-html");
@@ -440,6 +441,24 @@ const streamStoredImage = async (image, res, options = {}) => {
   });
 };
 
+const readStoredImageBytes = async (image) => {
+  const encryptedMedia = parseEncryptedMedia(image);
+  const location = getCloudinaryUrl(image);
+  if(location.startsWith("http://") || location.startsWith("https://")){
+    const response = await fetch(signCloudinaryImageUrl(image));
+    if(!response.ok){
+      throw new Error("Image fetch failed");
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    return encryptedMedia ? decryptMediaBytes(bytes) : bytes;
+  }
+  const localPath = getLocalUploadPath(image);
+  if(!localPath){
+    throw new Error("Image not found");
+  }
+  return fs.readFile(localPath);
+};
+
 const sanitizeDescription = (html = "") => sanitizeHtml(String(html), {
   allowedTags:[
     "p", "br", "b", "strong", "i", "em", "u", "s", "ul", "ol", "li", "blockquote", "a", "span"
@@ -714,6 +733,16 @@ exports.viewMemoryImage = async (req,res)=>{
 
     if(!Number.isInteger(imageIndex) || imageIndex < 0 || imageIndex >= images.length){
       return res.status(404).json({message:"Image not found"});
+    }
+
+    if(req.params.kind === "cards"){
+      const original = images[imageIndex];
+      const thumbnail = memory.thumbnails?.[imageIndex] || "";
+      const key = JSON.stringify([original, thumbnail]);
+      const bytes = await getCardThumbnail(key, thumbnail, original, readStoredImageBytes);
+      res.setHeader("Content-Type", "image/webp");
+      res.setHeader("Cache-Control", "private, max-age=300");
+      return res.send(bytes);
     }
 
     return streamStoredImage(images[imageIndex], res);

@@ -90,7 +90,7 @@ const cleanupFiles = async (files) => {
 
 const processUploadedImage = async (file, kind) => {
   const maxWidth = kind === "thumbnail"
-    ? Number(process.env.THUMBNAIL_MAX_WIDTH || 220)
+    ? Number(process.env.THUMBNAIL_MAX_WIDTH || 640)
     : Number(process.env.IMAGE_MAX_WIDTH || 1200);
   const outputPath = `${file.path}.webp`;
 

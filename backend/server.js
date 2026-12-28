@@ -117,6 +117,7 @@ const SETTINGS_KEYS = new Set([
   "tileCardShape",
   "defaultMemoryView",
   "cardBorderRadius",
+  "timelineCardBlur",
   "topButtonsPosition",
   "topButtonsIconStyle",
   "topButtonsSize",

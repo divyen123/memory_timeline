@@ -47,15 +47,9 @@ function MemoryCard({
 
   const cardRef = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
-  const [hasRequestedOriginal, setHasRequestedOriginal] = useState(false);
-  const [readyOriginals, setReadyOriginals] = useState([]);
   const prefersReducedMotion = useReducedMotion();
   const navigate = useNavigate();
   const displayImages = getMemoryImageList(memory);
-  const thumbnails = toMemoryMediaList(memory.thumbnails);
-  const hasSeparateThumbnails = Boolean(thumbnails.length);
-  const cardImages = hasSeparateThumbnails ? thumbnails : displayImages;
-  const cardImageKind = hasSeparateThumbnails ? "thumbnails" : "images";
 
   useEffect(() => {
 
@@ -63,6 +57,7 @@ function MemoryCard({
       ([entry]) => {
         if(entry.isIntersecting){
           setIsVisible(true);
+          observer.disconnect();
         }
       },
       { threshold:0.2 }
@@ -118,18 +113,6 @@ function MemoryCard({
     action();
   };
 
-  const requestOriginalImage = () => {
-    if(hasSeparateThumbnails){
-      setHasRequestedOriginal(true);
-    }
-  };
-
-  const markOriginalReady = (imageIndex) => {
-    setReadyOriginals(current => current.includes(imageIndex)
-      ? current
-      : [...current, imageIndex]);
-  };
-
   return (
 
     <motion.div
@@ -143,8 +126,6 @@ function MemoryCard({
 
       <div
         className={`timeline-card ${displayImages[0] ? "" : "no-photo"}`}
-        onMouseEnter={requestOriginalImage}
-        onFocusCapture={requestOriginalImage}
       >
         {selectionMode && (
           <button
@@ -166,27 +147,15 @@ function MemoryCard({
           layoutId={prefersReducedMotion ? undefined : `memory-image-${memory._id}`}
           transition={memorySharedLayoutTransition}
         >
-          {cardImages[0] ? (
-            cardImages.slice(0,4).map((image, imageIndex)=>(
+          {displayImages[0] ? (
+            displayImages.slice(0,4).map((image, imageIndex)=>(
               <div className="memory-image-cell" key={`${image}-${imageIndex}`}>
                 <SmartImage
-                  src={getMemoryImageUrl(memory, cardImageKind, imageIndex)}
+                  src={getMemoryImageUrl(memory, "cards", imageIndex)}
                   alt={memory.title || "memory"}
                   className="memory-thumbnail-image"
-                  detectFaces
+                  detectFaces={false}
                 />
-
-                {hasRequestedOriginal && hasSeparateThumbnails && displayImages[imageIndex] && (
-                  <SmartImage
-                    src={getMemoryImageUrl(memory, "images", imageIndex)}
-                    alt=""
-                    aria-hidden="true"
-                    className={`memory-original-image ${readyOriginals.includes(imageIndex) ? "is-ready" : ""}`}
-                    loading="eager"
-                    detectFaces
-                    onPositionReady={()=>markOriginalReady(imageIndex)}
-                  />
-                )}
               </div>
             ))
           ) : (

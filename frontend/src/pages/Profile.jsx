@@ -1113,6 +1113,15 @@ function Profile() {
 
               <div className="settings-section-title">Appearance</div>
 
+              <label className="settings-toggle">
+                <input
+                  type="checkbox"
+                  checked={appSettings.timelineCardBlur}
+                  onChange={(e)=>updateSetting("timelineCardBlur", e.target.checked)}
+                />
+                <span>Blur timeline card photos</span>
+              </label>
+
               <div className="settings-row">
                 <label className="settings-field">
                   <span>Top buttons placement</span>

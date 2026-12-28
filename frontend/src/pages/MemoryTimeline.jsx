@@ -369,20 +369,22 @@ function MemoryTimeline() {
     const firstItem = timeline.querySelector(".timeline-item");
     const itemHeight = firstItem?.getBoundingClientRect().height || 300;
 
-    setVirtualMetrics({
-      columns,
-      rowHeight:Math.max(160, itemHeight + rowGap)
-    });
+    const rowHeight = Math.max(160, itemHeight + rowGap);
+    setVirtualMetrics(current => current.columns === columns && current.rowHeight === rowHeight
+      ? current
+      : {columns, rowHeight});
   }, []);
 
   const updateVirtualRange = useCallback(() => {
     if(!shouldVirtualizeTimeline || !timelineRef.current){
-      setVirtualRange({
+      const nextRange = {
         start:0,
         end:memories.length,
         beforeHeight:0,
         afterHeight:0
-      });
+      };
+      setVirtualRange(current => current.start === nextRange.start && current.end === nextRange.end &&
+        current.beforeHeight === 0 && current.afterHeight === 0 ? current : nextRange);
       return;
     }
 
@@ -393,15 +395,18 @@ function MemoryTimeline() {
     const firstVisibleY = Math.max(0, viewportTop - timelineTop - bufferHeight);
     const lastVisibleY = Math.max(firstVisibleY, viewportTop - timelineTop + viewportHeight + bufferHeight);
     const totalRows = Math.ceil(memories.length / virtualMetrics.columns);
-    const startRow = Math.max(0, Math.floor(firstVisibleY / virtualMetrics.rowHeight));
+    const startRow = Math.min(totalRows, Math.max(0, Math.floor(firstVisibleY / virtualMetrics.rowHeight)));
     const endRow = Math.min(totalRows, Math.ceil(lastVisibleY / virtualMetrics.rowHeight) + 1);
 
-    setVirtualRange({
+    const nextRange = {
       start:startRow * virtualMetrics.columns,
       end:Math.min(memories.length, endRow * virtualMetrics.columns),
       beforeHeight:startRow * virtualMetrics.rowHeight,
       afterHeight:Math.max(0, (totalRows - endRow) * virtualMetrics.rowHeight)
-    });
+    };
+    setVirtualRange(current => current.start === nextRange.start && current.end === nextRange.end &&
+      current.beforeHeight === nextRange.beforeHeight && current.afterHeight === nextRange.afterHeight
+      ? current : nextRange);
   }, [isMobileTimeline, memories.length, shouldVirtualizeTimeline, virtualMetrics.columns, virtualMetrics.rowHeight]);
 
   useEffect(() => {

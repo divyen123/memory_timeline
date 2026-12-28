@@ -33,6 +33,7 @@ import {
 import { syncInstalledAppThemeColor } from "./installedAppTheme";
 
 import "./App.css";
+import "./components/timelineCardPhotos.css";
 
 const FONT_SIZE_MAP = {
   small:"14px",
@@ -117,6 +118,7 @@ function App(){
     document.body.classList.toggle("glass-containers-off", !settings.containerGlass);
     document.body.classList.toggle("button-glass-on", Boolean(settings.buttonGlass));
     document.body.classList.toggle("memory-hover-off", !settings.hoverEnabled);
+    document.body.classList.toggle("timeline-card-blur", Boolean(settings.timelineCardBlur));
     document.body.classList.toggle("pure-white-theme", isStaticBackgroundTheme && !darkMode && isPureWhiteColor(settings.lightGradientStart) && isPureWhiteColor(settings.lightGradientMiddle) && isPureWhiteColor(settings.lightGradientEnd));
     document.body.classList.toggle("animated-background-theme", !isStaticBackgroundTheme && !isAuthPage);
     document.body.classList.toggle("top-actions-left", settings.topButtonsPosition === "left");

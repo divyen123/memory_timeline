@@ -34,7 +34,7 @@ export const getImageUrl = (image) => (
 );
 
 export const getMemoryImageUrl = (memory, kind = "images", index = 0) => {
-  const images = getMemoryImageList(memory, kind);
+  const images = getMemoryImageList(memory, kind === "cards" ? "images" : kind);
   const image = images[index];
 
   if(!image){

@@ -1,7 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
-import { getAuthToken } from "../auth";
 import { requiresAuthenticatedImageFetch } from "../services/api";
+import { acquireImage } from "../services/imageLoader";
 const facePositionCache = new Map();
+const MAX_POSITION_CACHE_ENTRIES = 512;
+
+function cachePosition(src, position) {
+  facePositionCache.delete(src);
+  facePositionCache.set(src, position);
+  if(facePositionCache.size > MAX_POSITION_CACHE_ENTRIES){
+    facePositionCache.delete(facePositionCache.keys().next().value);
+  }
+}
 
 function getFallbackPosition(image) {
   const { naturalWidth, naturalHeight } = image;
@@ -70,33 +79,17 @@ function SmartImage({ src, alt, className = "", style, loading = "lazy", decodin
 
   useEffect(()=>{
     let active = true;
-    let objectUrl = "";
 
     if(!requiresAuthenticatedImageFetch(src) || (loading !== "eager" && visibleAuthenticatedSrc !== src)){
       return () => {};
     }
 
-    const token = getAuthToken();
-
-    fetch(src, {
-      credentials:"include",
-      headers:token ? {Authorization:`Bearer ${token}`} : undefined
-    })
-      .then((response)=>{
-        if(!response.ok){
-          throw new Error("Image failed");
-        }
-
-        return response.blob();
-      })
-      .then((blob)=>{
-        objectUrl = URL.createObjectURL(blob);
-
+    const request = acquireImage(src, {priority:loading === "eager"});
+    request.promise
+      .then(({url, blob})=>{
         if(active){
           onBlobReadyRef.current?.(blob);
-          setAuthenticatedImage({src, url:objectUrl});
-        }else{
-          URL.revokeObjectURL(objectUrl);
+          setAuthenticatedImage({src, url});
         }
       })
       .catch(()=>{
@@ -108,9 +101,7 @@ function SmartImage({ src, alt, className = "", style, loading = "lazy", decodin
     return () => {
       active = false;
 
-      if(objectUrl){
-        URL.revokeObjectURL(objectUrl);
-      }
+      request.release();
     };
   }, [loading, src, visibleAuthenticatedSrc]);
 
@@ -135,7 +126,7 @@ function SmartImage({ src, alt, className = "", style, loading = "lazy", decodin
 
     try{
       if(!detectFaces || !("FaceDetector" in window)){
-        facePositionCache.set(src, fallbackPosition);
+        cachePosition(src, fallbackPosition);
         onPositionReady?.(fallbackPosition);
         return;
       }
@@ -147,7 +138,7 @@ function SmartImage({ src, alt, className = "", style, loading = "lazy", decodin
       const faces = await detector.detect(image);
 
       if(!faces.length){
-        facePositionCache.set(src, fallbackPosition);
+        cachePosition(src, fallbackPosition);
         onPositionReady?.(fallbackPosition);
         return;
       }
@@ -159,11 +150,11 @@ function SmartImage({ src, alt, className = "", style, loading = "lazy", decodin
       }, faces[0]);
       const detectedPosition = getFacePosition(mainFace, image);
 
-      facePositionCache.set(src, detectedPosition);
+      cachePosition(src, detectedPosition);
       setObjectPosition(detectedPosition);
       onPositionReady?.(detectedPosition);
     }catch{
-      facePositionCache.set(src, fallbackPosition);
+      cachePosition(src, fallbackPosition);
       setObjectPosition(fallbackPosition);
       onPositionReady?.(fallbackPosition);
     }
@@ -172,7 +163,7 @@ function SmartImage({ src, alt, className = "", style, loading = "lazy", decodin
   return (
     <img
       ref={imageRef}
-      src={resolvedSrc}
+      src={resolvedSrc || undefined}
       alt={alt}
       loading={loading}
       decoding={decoding}

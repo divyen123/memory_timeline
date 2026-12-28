@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LayoutGroup } from "framer-motion";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlbumCoverDialog, AlbumDialog, AlbumMemoriesDialog } from "../components/AlbumDialog";
-import { FolderPreview } from "../components/AlbumArtwork";
+import { AlbumCoverDialog, AlbumDialog, AlbumEditorDialog, AlbumMemoriesDialog } from "../components/AlbumDialog";
 import { AlbumMenu, AlbumMenuTrigger } from "../components/AlbumMenu";
 import MemoryCard from "../components/MemoryCard";
 import MemoryTile from "../components/MemoryTile";
 import MemoryPreview from "../components/MemoryPreview";
 import useMemoryPreview from "../components/useMemoryPreview";
 import { loadSettings } from "../settings";
-import { defaultColor, pickDefaultColor } from "../components/albumAppearance";
 import AlbumFolders from "../components/AlbumFolders";
-import { AlbumColorField } from "../components/AlbumColorPicker";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
 import PageTransition from "../components/PageTransition";
-import { createAlbum, deleteAlbum, getAlbum, getAlbumMemories, getAlbums, setAlbumMemory, toggleFavorite, togglePin, updateAlbum } from "../services/api";
+import { deleteAlbum, getAlbum, getAlbumMemories, getAlbums, setAlbumMemory, toggleFavorite, togglePin } from "../services/api";
 import "./Albums.css";
 
 function albumLoadMessage(error) {
@@ -52,47 +49,6 @@ function usePages(fetchPage, field) {
     return ()=>{ requests.current++; };
   }, [load]);
   return {items, setItems, hasMore, busy, error, reload:()=>load(1, true), more:()=>load(page+1, false)};
-}
-
-function AlbumEditorDialog({album, onClose, onSaved}) {
-  const nameInput = useRef(null);
-  const [name, setName] = useState(album?.name || "");
-  const initialColor = album?.color ?? null;
-  const [color, setColor] = useState(initialColor);
-  const [baseColor] = useState(()=>album ? defaultColor(album) : pickDefaultColor());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const trimmedName = name.trim();
-  const changes = {};
-  if(trimmedName !== album?.name){ changes.name = trimmedName; }
-  if(color !== initialColor){ changes.color = color; }
-  const canSave = !busy && trimmedName && Object.keys(changes).length > 0;
-  const save = async (event)=>{
-    event.preventDefault();
-    if(!canSave){ return; }
-    setBusy(true);
-    setError("");
-    try{
-      const {data} = album
-        ? await updateAlbum(album._id, changes)
-        : await createAlbum(trimmedName, color, baseColor);
-      onSaved(data.album);
-      onClose();
-    }catch(err){ setError(err.response?.data?.message || "Unable to save album"); }
-    finally{ setBusy(false); }
-  };
-  return (
-    <AlbumDialog className="album-glass-dialog" title={album ? "Edit album" : "Create album"} onClose={onClose} nameInput={nameInput}>
-      <form className="album-name-form" onSubmit={save}>
-        <FolderPreview album={album ? {...album, name:trimmedName || album.name} : {name, imageCount:0}}
-          color={color ?? baseColor} />
-        <label>Album name<input ref={nameInput} maxLength={80} value={name} disabled={busy} onChange={event=>setName(event.target.value)} /></label>
-        <AlbumColorField color={color} onChange={setColor} busy={busy} />
-        <button className="album-save-button" disabled={!canSave}>{busy ? "Saving…" : "Save"}</button>
-      </form>
-      {error && <p role="alert">{error}</p>}
-    </AlbumDialog>
-  );
 }
 
 function AlbumDeleteDialog({album, onClose, onDeleted}) {

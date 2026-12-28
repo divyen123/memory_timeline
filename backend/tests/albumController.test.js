@@ -1,9 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
 const mongoose = require("mongoose");
 const Album = require("../models/Album");
 const Memory = require("../models/Memory");
 const albums = require("../controllers/albumController");
+const {addMemory, updateMemory} = require("../controllers/memoryController");
 
 const userId = "111111111111111111111111";
 const albumId = "222222222222222222222222";
@@ -98,6 +100,78 @@ test("album summaries keep photo totals separate from memory counts and load the
   assert.equal(filter.userId, userId);
   assert.equal(filter.hiddenAt, null);
   assert.equal(filter.deletedAt, null);
+});
+
+test("creating a memory optionally adds it to an owned folder in the same save", async t=>{
+  const find = t.mock.method(Album, "exists", async()=>({_id:albumId}));
+  const save = t.mock.method(Memory.prototype, "save", async function(){ return this; });
+  for(const id of [undefined, albumId]){
+    const res = response();
+    await addMemory({user:{userId}, body:{title:"Day trip", category:"Travel", albumId:id}}, res);
+    assert.equal(res.statusCode, 201);
+    assert.deepEqual(res.body.albumIds.map(String), id ? [id] : []);
+    assert.equal(res.body.category, "Travel");
+  }
+  assert.equal(save.mock.callCount(), 2);
+  assert.equal(find.mock.callCount(), 1);
+  assert.deepEqual(find.mock.calls[0].arguments[0], {_id:albumId, userId});
+});
+
+test("editing adds a folder only once and preserves previous memberships", async t=>{
+  const other = "444444444444444444444444";
+  const memory = new Memory({_id:memoryId, userId, albumIds:[other], images:["photo"]});
+  t.mock.method(Memory, "findOne", async()=>memory);
+  t.mock.method(Album, "exists", async()=>({_id:albumId}));
+  t.mock.method(memory, "save", async()=>memory);
+  const cover = t.mock.method(Album, "updateOne", async()=>({}));
+  for(const id of [albumId, albumId, undefined]){
+    const res = response();
+    await updateMemory({user:{userId}, params:{id:memoryId}, body:{title:"Walk", albumId:id}}, res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body.albumIds.map(String), [other, albumId]);
+  }
+  const [filter, update] = cover.mock.calls[0].arguments;
+  assert.equal(filter.coverMemoryId, null);
+  assert.equal(filter._id, albumId);
+  assert.equal(String(filter.userId), userId);
+  assert.equal(String(update.$set.coverMemoryId), memoryId);
+});
+
+test("invalid and inaccessible folders reject the save without modifying the memory", async t=>{
+  const memory = new Memory({_id:memoryId, userId, title:"Original"});
+  t.mock.method(Memory, "findOne", async()=>memory);
+  const save = t.mock.method(Memory.prototype, "save", async function(){ return this; });
+  const find = t.mock.method(Album, "exists", async()=>null);
+  for(const handler of [addMemory, updateMemory]){
+    for(const id of ["invalid", [albumId], {$ne:null}, albumId]){
+      const res = response();
+      await handler({user:{userId}, params:{id:memoryId}, body:{albumId:id, title:"New"}}, res);
+      assert.equal(res.statusCode, 400);
+    }
+  }
+  assert.equal(save.mock.callCount(), 0);
+  assert.equal(memory.title, "Original");
+  assert.equal(find.mock.callCount(), 2);
+  for(const call of find.mock.calls){
+    assert.deepEqual(call.arguments[0], {_id:albumId, userId});
+  }
+});
+
+test("unavailable memories cannot be added to folders and staged files are discarded", async t=>{
+  const unlink = t.mock.method(fs, "unlink", async()=>{});
+  const find = t.mock.method(Album, "exists", async()=>({_id:albumId}));
+  const memory = new Memory({_id:memoryId, userId, hiddenAt:new Date()});
+  t.mock.method(Memory, "findOne", async()=>memory);
+  const save = t.mock.method(memory, "save", async()=>memory);
+  const res = response();
+  await updateMemory({
+    user:{userId}, params:{id:memoryId}, body:{albumId},
+    files:{images:[{path:"staged-image"}], thumbnails:[{path:"staged-thumbnail"}]}
+  }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(find.mock.callCount(), 0);
+  assert.equal(save.mock.callCount(), 0);
+  assert.deepEqual(unlink.mock.calls.map(call=>call.arguments[0]), ["staged-image", "staged-thumbnail"]);
 });
 
 test("adding a memory uses a set and selects an initial cover", async(t)=>{

@@ -26,15 +26,10 @@ const isReservedMemoryTitle = (title = "") => (
   String(title).trim().toLowerCase() === RESERVED_MEMORY_TITLE
 );
 
-const rejectReservedMemoryTitle = (req, res) => {
-  if(!isReservedMemoryTitle(req.body?.title)){
-    return false;
-  }
-
-  res.status(400).json({
-    message:"title invalid. choose another title."
-  });
-  return true;
+// Multer has already staged the files locally when a form check fails.
+const cleanupPendingUploads = async req => {
+  const files = Object.values(req.files || {}).flat();
+  await Promise.all(files.filter(file=>file.path).map(file=>fs.unlink(file.path).catch(()=>{})));
 };
 
 const getMediaEncryptionKey = () => crypto
@@ -497,6 +492,42 @@ const buildMemoryPayload = (req, images, thumbnails = []) => ({
   } : {})
 });
 
+// Check the form before sending any uploaded files to media storage.
+async function validateMemoryForm(req, res, memory){
+  if(isReservedMemoryTitle(req.body.title)){
+    await cleanupPendingUploads(req);
+    res.status(400).json({message:"title invalid. choose another title."});
+    return false;
+  }
+  const {albumId} = req.body;
+  if(albumId === undefined || albumId === ""){ return true; }
+  if(!memory?.hiddenAt && typeof albumId === "string" && mongoose.isValidObjectId(albumId) &&
+    await Album.exists({_id:albumId, userId:req.user.userId})){
+    return true;
+  }
+
+  await cleanupPendingUploads(req);
+  res.status(400).json({message:memory?.hiddenAt
+    ? "Unhide this memory before adding it to a folder."
+    : "This folder is unavailable. Choose another folder or clear the selection."});
+  return false;
+}
+
+async function saveMemoryWithFolder(memory, albumId){
+  if(albumId){ memory.albumIds.addToSet(albumId); }
+  const saved = await memory.save();
+  if(albumId && (saved.image || saved.images?.length)){
+    // Album listings can also infer a cover. A cover error must not prompt a duplicate save.
+    try{
+      await Album.updateOne({_id:albumId, userId:saved.userId, coverMemoryId:null},
+        {$set:{coverMemoryId:saved._id, coverImageIndex:0}});
+    }catch(error){
+      console.warn("Unable to set the initial folder cover", error.message);
+    }
+  }
+  return saved;
+}
+
 const parseRetainedMediaList = (value) => {
   if(value === undefined){
     return null;
@@ -573,10 +604,7 @@ startTrashPurgeInterval();
 // Add Memory
 exports.addMemory = async (req, res) => {
   try {
-    if(rejectReservedMemoryTitle(req, res)){
-      return;
-    }
-
+    if(!await validateMemoryForm(req, res)){ return; }
     const images = await getUploadedImages(req);
     const thumbnails = await getUploadedThumbnails(req);
 
@@ -588,7 +616,7 @@ exports.addMemory = async (req, res) => {
       thumbnails
     });
 
-    const savedMemory = await newMemory.save();
+    const savedMemory = await saveMemoryWithFolder(newMemory, req.body.albumId);
     res.status(201).json(await withSignedImages(savedMemory));
 
   } catch (error) {
@@ -1031,13 +1059,6 @@ exports.deleteAccount = async (req,res)=>{
 exports.updateMemory = async (req,res)=>{
 
   try{
-    if(rejectReservedMemoryTitle(req, res)){
-      return;
-    }
-
-    const images = await getUploadedImages(req);
-    const thumbnails = await getUploadedThumbnails(req);
-    const updateData = buildMemoryPayload(req, images, thumbnails);
     const memory = await Memory.findOne({
       _id:req.params.id,
       userId:req.user.userId,
@@ -1045,9 +1066,14 @@ exports.updateMemory = async (req,res)=>{
     });
 
     if(!memory){
+      await cleanupPendingUploads(req);
       return res.status(404).json({message:"Memory not found"});
     }
 
+    if(!await validateMemoryForm(req, res, memory)){ return; }
+    const images = await getUploadedImages(req);
+    const thumbnails = await getUploadedThumbnails(req);
+    const updateData = buildMemoryPayload(req, images, thumbnails);
 
     const hasRetainedImages = Object.prototype.hasOwnProperty.call(req.body, "retainedImages");
     const currentImages = memory.images?.length ? memory.images : (memory.image ? [memory.image] : []);
@@ -1077,7 +1103,7 @@ exports.updateMemory = async (req,res)=>{
     }
 
     Object.assign(memory, updateData);
-    const updated = await memory.save();
+    const updated = await saveMemoryWithFolder(memory, req.body.albumId);
 
     if(previousStoredImages){
       await deleteStoredImages(previousStoredImages);

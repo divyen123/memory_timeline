@@ -9500,7 +9500,6 @@ body.light .days-counter{
   }
 
   .date-input-row,
-  .select-input-row,
   .title-format-row{
     grid-template-columns:1fr;
     gap:0;
@@ -9698,6 +9697,17 @@ body.glass-containers-off .add-memory-page .glass-card{
   grid-template-columns:1fr 1fr;
   gap:12px;
   margin-bottom:11px;
+}
+
+.select-input-row{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:end;
+}
+
+.select-input-row select{
+  min-width:0;
+  text-overflow:ellipsis;
+  cursor:pointer;
 }
 
 .date-input-row label,
@@ -9967,15 +9977,22 @@ body.light .add-memory-brand-title{
   }
 
   .date-input-row,
-  .select-input-row,
   .title-format-row{
     grid-template-columns:1fr;
     gap:0;
   }
 
+  .select-input-row{
+    gap:8px;
+  }
+
+  .select-input-row select{
+    padding-inline:8px;
+  }
+
   .add-memory-brand-title{
-    left:14px;
-    bottom:12px;
+    position:static;
+    align-self:flex-start;
     font-size:12px;
     letter-spacing:0.06em;
     opacity:0.68;

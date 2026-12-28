@@ -304,7 +304,8 @@ function MemoryDetails() {
       </div>
     </PageTransition>
 
-    {showAlbums && <MemoryAlbumsDialog memoryId={id} onClose={()=>setShowAlbums(false)} />}
+    {showAlbums && <MemoryAlbumsDialog memoryId={id} onClose={()=>setShowAlbums(false)}
+      onChanged={albumIds=>setMemory(current=>({...current, albumIds}))} />}
 
     {carouselIndex !== null && (
       <div

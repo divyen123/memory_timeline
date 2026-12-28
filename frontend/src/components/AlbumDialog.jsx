@@ -25,6 +25,57 @@ export function AlbumDialog({title, onClose, children, nameInput, saving = false
   );
 }
 
+export function AlbumEditorDialog({album, onClose, onSaved, folderMode = false}) {
+  const nameInput = useRef(null);
+  const [name, setName] = useState(album?.name || "");
+  const initialColor = album?.color ?? null;
+  const [color, setColor] = useState(initialColor);
+  const [baseColor] = useState(()=>album ? albumDefaultColor(album) : pickDefaultColor());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const trimmedName = name.trim();
+  const preview = album
+    ? {...album, name:trimmedName || album.name}
+    : {name:trimmedName || (folderMode ? "New folder" : "New album"), imageCount:0};
+  const changes = {};
+  if(trimmedName !== album?.name){ changes.name = trimmedName; }
+  if(color !== initialColor){ changes.color = color; }
+  const canSave = !busy && trimmedName && Object.keys(changes).length > 0;
+  const save = async (event)=>{
+    event.preventDefault();
+    if(!canSave){ return; }
+    setBusy(true);
+    setError("");
+    try{
+      const {data} = album
+        ? await updateAlbum(album._id, changes)
+        : await createAlbum(trimmedName, color, baseColor);
+      onSaved(data.album);
+      onClose();
+    }catch(err){
+      setError(folderMode && err.response?.status === 409
+        ? "A folder with that name already exists."
+        : err.response?.data?.message || (folderMode ? "Unable to create folder." : "Unable to save album."));
+    }finally{ setBusy(false); }
+  };
+  return (
+    <AlbumDialog className="album-glass-dialog" title={folderMode ? "Create folder" : album ? "Edit album" : "Create album"}
+      onClose={onClose} nameInput={nameInput} saving={busy}>
+      <form className="album-name-form" onSubmit={save}>
+        <FolderPreview album={preview} color={color ?? baseColor} />
+        <label>
+          {folderMode ? "Folder name" : "Album name"}
+          <input ref={nameInput} maxLength={80} value={name} disabled={busy}
+            onChange={event=>{ setName(event.target.value); setError(""); }} />
+        </label>
+        <AlbumColorField color={color} onChange={setColor} busy={busy} />
+        <button className="album-save-button" disabled={!canSave}>{busy ? "Saving…" : folderMode ? "Create folder" : "Save"}</button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+    </AlbumDialog>
+  );
+}
+
 export function MemoryAlbumsDialog({memoryId, selection, onClose, onChanged, onAdded, folderMode = false}) {
   const bulk = Boolean(selection);
   const [albums, setAlbums] = useState([]);

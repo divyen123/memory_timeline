@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
-import { addMemory, getMemoryImageUrl, updateMemory } from "../services/api";
+import { addMemory, getAlbums, getMemoryImageUrl, updateMemory } from "../services/api";
+import { AlbumEditorDialog } from "../components/AlbumDialog";
 import { useNavigate, useLocation } from "react-router-dom";
 import PageTransition from "../components/PageTransition";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
@@ -135,6 +136,10 @@ function AddMemory() {
   const [description, setDescription] = useState(editingMemory?.description || "");
   const [date, setDate] = useState(editingMemory?.date?.split("T")[0] || "");
   const [category, setCategory] = useState(editingMemory?.category || "Personal");
+  const [folders, setFolders] = useState([]);
+  const [folderStatus, setFolderStatus] = useState(editingMemory?.hiddenAt ? "hidden" : "loading");
+  const [folderId, setFolderId] = useState("");
+  const [creatingFolder, setCreatingFolder] = useState(false);
   const [reminderDate, setReminderDate] = useState(editingMemory?.reminderDate?.split("T")[0] || "");
   const [images, setImages] = useState([]);
   const [message, setMessage] = useState("");
@@ -144,6 +149,15 @@ function AddMemory() {
   const [successPreview, setSuccessPreview] = useState({title:"", imageUrl:""});
   const [successAnnouncement, setSuccessAnnouncement] = useState("");
   const categories = ["Personal","Family","Friends","Travel","School","Work","Other"];
+  const membership = new Set(editingMemory?.albumIds);
+  const currentFolders = folders.filter(folder=>membership.has(folder._id));
+  const availableFolders = folders.filter(folder=>!membership.has(folder._id));
+  const folderPlaceholder = {
+    loading:"Loading…",
+    error:"Unavailable",
+    hidden:"Hidden memory",
+    ready:currentFolders.length > 1 ? `${currentFolders.length} folders` : currentFolders[0]?.name || "No folder"
+  }[folderStatus];
   const initialExistingImages = isEditing
     ? (editingMemory?.images?.length ? editingMemory.images : (editingMemory?.image ? [editingMemory.image] : []))
     : [];
@@ -220,6 +234,28 @@ function AddMemory() {
       fileInputRef.current.value = "";
     }
   };
+
+  useEffect(()=>{
+    if(folderStatus !== "loading"){ return; }
+    let cancelled = false;
+    const loadFolders = async () => {
+      const options = [];
+      try{
+        for(let page = 1; ; page++){
+          const {data} = await getAlbums({page, limit:30, view:"choices"});
+          if(cancelled){ return; }
+          options.push(...data.albums);
+          if(!data.hasMore){ break; }
+        }
+        setFolders(options);
+        setFolderStatus("ready");
+      }catch{
+        if(!cancelled){ setFolderStatus("error"); }
+      }
+    };
+    loadFolders();
+    return ()=>{ cancelled = true; };
+  },[folderStatus]);
 
   useEffect(()=>{
     if(editorRef.current && editorRef.current.innerHTML !== description){
@@ -306,6 +342,7 @@ function AddMemory() {
       formData.append("description",description);
       formData.append("date",date);
       formData.append("category",category);
+      if(folderId){ formData.append("albumId",folderId); }
       formData.append("reminderDate",reminderDate);
 
       if(isEditing){
@@ -455,16 +492,34 @@ function AddMemory() {
             </label>
           </div>
 
-          <label className="field-label">Category</label>
-          <select
-            value={category}
-            onChange={(e)=>setCategory(e.target.value)}
-            required
-          >
-            {categories.map((item)=>(
-              <option key={item} value={item}>{item}</option>
-            ))}
-          </select>
+          <div className="select-input-row">
+            <label>
+              <span>Category</span>
+              <select value={category} onChange={event=>setCategory(event.target.value)} required>
+                {categories.map(item=><option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>
+              <span>Add to folder</span>
+              <select value={folderId} disabled={isSubmitting || folderStatus === "loading" || folderStatus === "hidden"}
+                onChange={event=>{
+                  const value = event.target.value;
+                  if(value === "new"){ setCreatingFolder(true); }
+                  else if(value === "retry"){ setFolderStatus("loading"); }
+                  else{ setFolderId(value); }
+                }}>
+                <option value="">{folderPlaceholder}</option>
+                {currentFolders.length > 1 && currentFolders.map(folder=>(
+                  <option disabled key={folder._id} value={folder._id}>✓ {folder.name}</option>
+                ))}
+                {availableFolders.map(folder=>(
+                  <option key={folder._id} value={folder._id}>{folder.name}</option>
+                ))}
+                {folderStatus === "error" && <option value="retry">Retry loading folders</option>}
+                <option value="new">+ Add new</option>
+              </select>
+            </label>
+          </div>
 
           {isEditing && (
             <label className="file-label">Change Images (optional)</label>
@@ -587,6 +642,14 @@ function AddMemory() {
     </h1>
 
   </div>
+
+  {creatingFolder && (
+    <AlbumEditorDialog folderMode onClose={()=>setCreatingFolder(false)}
+      onSaved={folder=>{
+        setFolders(current=>[folder, ...current]);
+        setFolderId(folder._id);
+      }} />
+  )}
 
 </PageTransition>
   );

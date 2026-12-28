@@ -1,25 +1,52 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import { getMemoryImageList, getMemoryImageUrl } from "../services/api";
 import SmartImage from "./SmartImage";
+
+const SLIDE_DURATION_MS = 5000;
+const CROSSFADE_MS = 1200;
+
+function SlidePhoto({slide, requested, active, outgoing, playing, onReady, onError}){
+  const [loaded, setLoaded] = useState(false);
+  const {memory, image} = slide;
+
+  // A preloaded photo may already be ready when it becomes the requested slide.
+  useEffect(()=>{
+    if(requested && loaded){ onReady(); }
+  }, [requested, loaded, onReady]);
+
+  return (
+    <SmartImage src={getMemoryImageUrl(memory, "images", image)} alt={active ? memory.title : ""}
+      aria-hidden={!active} loading="eager" detectFaces={false}
+      className={active ? "slide-ready" : outgoing ? "slide-outgoing" : ""}
+      style={{animationPlayState:playing ? "running" : "paused"}}
+      onLoad={()=>setLoaded(true)} onError={requested ? onError : undefined}/>
+  );
+}
 
 export default function TimelineSlideshow({memories, hasMore, loading, onMore, onClose}){
   const dialog = useRef(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [loaded, setLoaded] = useState(null);
+  const [display, setDisplay] = useState({active:null, outgoing:null});
   const [unavailable, setUnavailable] = useState(null);
   const slides = useMemo(()=>memories.flatMap(memory=>
     getMemoryImageList(memory).map((_, image)=>({memory, image}))
   ), [memories]);
   const current = slides[index];
-  const memory = current?.memory;
-  const src = memory && getMemoryImageUrl(memory, "images", current.image);
-  const ready = src && loaded === src;
+  const visibleIndex = display.active ?? index;
+  const memory = slides[visibleIndex]?.memory;
+  const ready = display.active === index;
   const end = index >= slides.length - 1;
   const waiting = end && (hasMore || loading);
   const more = useEffectEvent(onMore);
   const close = useEffectEvent(onClose);
+  const preload = ready && !waiting && slides.length > 1 ? (index + 1) % slides.length : null;
+  const layers = new Set([display.outgoing, display.active, index, preload]);
+  layers.delete(null);
+  const showPhoto = useCallback(()=>{
+    setDisplay(previous=>({active:index, outgoing:previous.active}));
+  }, [index]);
 
   useLayoutEffect(()=>{
     const panel = dialog.current;
@@ -50,10 +77,16 @@ export default function TimelineSlideshow({memories, hasMore, loading, onMore, o
   }, [hasMore, loading, index, slides.length]);
 
   useEffect(()=>{
-    if(!src || ready){ return; }
-    const timeout = setTimeout(()=>setUnavailable(src), 9000);
+    if(display.outgoing === null){ return; }
+    const timeout = setTimeout(()=>setDisplay(previous=>({...previous, outgoing:null})), CROSSFADE_MS);
     return ()=>clearTimeout(timeout);
-  }, [src, ready]);
+  }, [display.outgoing]);
+
+  useEffect(()=>{
+    if(!current || ready){ return; }
+    const timeout = setTimeout(()=>setUnavailable(index), 9000);
+    return ()=>clearTimeout(timeout);
+  }, [current, index, ready]);
 
   function step(by){
     if(!slides.length || (by > 0 && waiting)){ return; }
@@ -63,7 +96,7 @@ export default function TimelineSlideshow({memories, hasMore, loading, onMore, o
   useEffect(()=>{
     if(!playing || waiting || slides.length <= 1){ return; }
     // An unavailable image should not stall the rest of the show.
-    const timer = setInterval(advance, ready ? 5000 : 10000);
+    const timer = setInterval(advance, ready ? SLIDE_DURATION_MS : 10000);
     return ()=>clearInterval(timer);
   }, [index, playing, ready, waiting, slides.length]);
 
@@ -79,11 +112,17 @@ export default function TimelineSlideshow({memories, hasMore, loading, onMore, o
       onKeyDown={handleKey} onCancel={event=>{ event.preventDefault(); onClose(); }}>
       <button type="button" className="slideshow-close" onClick={onClose} aria-label="Close slideshow"><X/></button>
       {memory ? <>
-        {!ready && <p className="slide-status" role="status">
-          {unavailable === src ? "This photo couldn’t be loaded." : "Loading photo…"}
+        {!ready && (display.active === null || unavailable === index) && <p className="slide-status" role="status">
+          {unavailable === index ? "This photo couldn’t be loaded." : "Loading photo…"}
         </p>}
-        <SmartImage key={src} src={src} alt={memory.title} loading="eager" detectFaces={false}
-          onLoad={()=>setLoaded(src)} onError={()=>setUnavailable(src)} className={ready ? "slide-ready" : ""}/>
+        <div className="slideshow-photos" style={{"--slide-duration":`${SLIDE_DURATION_MS}ms`, "--crossfade":`${CROSSFADE_MS}ms`}}>
+          {[...layers].map(i=>{
+            const slide = slides[i];
+            return slide && <SlidePhoto key={`${slide.memory._id}-${slide.image}`} slide={slide}
+              requested={i === index && !ready} active={i === display.active} outgoing={i === display.outgoing}
+              playing={playing} onReady={showPhoto} onError={()=>setUnavailable(i)}/>;
+          })}
+        </div>
         <footer>
           <div>
             <strong>{memory.title}</strong>
@@ -95,7 +134,7 @@ export default function TimelineSlideshow({memories, hasMore, loading, onMore, o
               onClick={()=>setPlaying(value=>!value)}>{playing ? <Pause/> : <Play/>}</button>
             <button type="button" disabled={slides.length < 2 || waiting} aria-label="Next photo" onClick={()=>step(1)}><ChevronRight/></button>
           </div>
-          <small>{index + 1} / {slides.length}{hasMore ? "+" : ""}</small>
+          <small>{visibleIndex + 1} / {slides.length}{hasMore ? "+" : ""}</small>
         </footer>
       </> : <p>{loading || hasMore ? "Loading photos…" : "No photos in this view."}</p>}
     </dialog>

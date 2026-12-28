@@ -118,6 +118,7 @@ body .timeline-tool-dialog .timeline-year input {
 .timeline-invite p { text-align:center; font-size:.94rem; }
 .timeline-invite .album-dialog-actions { justify-content:center; }
 
+html:has(.timeline-slideshow[open]),
 body:has(.timeline-slideshow[open]) { overflow:hidden; }
 .timeline-slideshow[open] {
   position:fixed;
@@ -133,20 +134,42 @@ body:has(.timeline-slideshow[open]) { overflow:hidden; }
   background:#080912;
   color:white;
   border:none;
-  overflow:hidden;
+  overflow:clip;
 }
-.timeline-slideshow img {
+.slideshow-photos {
+  position:absolute;
+  inset:0;
+  isolation:isolate;
+  pointer-events:none;
+}
+.slideshow-photos img {
+  position:absolute;
+  inset:0;
   display:block;
   width:100%;
-  height:100dvh;
+  height:100%;
   object-fit:contain;
   object-position:center !important;
   opacity:0;
 }
-.timeline-slideshow img.slide-ready { opacity:1; }
-.timeline-slideshow .slide-status { position:absolute; }
+.slideshow-photos img.slide-ready { opacity:1; }
+.timeline-slideshow .slide-status { position:absolute; z-index:1; }
 @media (prefers-reduced-motion:no-preference) {
-  body:not([data-gpu-load=low]) .timeline-slideshow img { transition:opacity .38s ease; }
+  .slideshow-photos img {
+    transition:opacity .38s ease;
+  }
+  .slideshow-photos:has(.slide-outgoing) img {
+    transition:opacity var(--crossfade) ease-in-out;
+    /* Add the two fading images without darkening the midpoint. */
+    mix-blend-mode:plus-lighter;
+  }
+  .slideshow-photos :is(.slide-ready,.slide-outgoing) {
+    animation:slideshowZoom var(--slide-duration) linear forwards;
+  }
+}
+@keyframes slideshowZoom {
+  from { transform:scale(1); }
+  to { transform:scale(1.05); }
 }
 .timeline-slideshow button {
   width:42px;

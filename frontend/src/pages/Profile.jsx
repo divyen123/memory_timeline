@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   clearAllMemories,
   deleteAccount,
@@ -240,6 +240,16 @@ const mergeFetchedHideSettings = (remoteSettings, localSettings) => {
 
 function Profile() {
   const navigate = useNavigate();
+  const {hash} = useLocation();
+  useEffect(()=>{
+    if(hash !== "#appearance"){ return; }
+    const frame = requestAnimationFrame(()=>{
+      const heading = document.getElementById("appearance");
+      heading?.focus({preventScroll:true});
+      heading?.scrollIntoView({block:"start"});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  }, [hash]);
   const [name,setName] = useState("");
   const [age,setAge] = useState("");
   const [email,setEmail] = useState("");
@@ -1111,7 +1121,7 @@ function Profile() {
                 </label>
               </div>
 
-              <div className="settings-section-title">Appearance</div>
+              <div id="appearance" style={{scrollMarginTop:"5rem"}} tabIndex={-1} className="settings-section-title">Appearance</div>
 
               <div className="settings-row">
                 <label className="settings-field">

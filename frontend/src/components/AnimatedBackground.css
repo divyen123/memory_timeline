@@ -1,3 +1,41 @@
+/* Retain each theme's palette while reducing compositing on slower devices. */
+body[data-gpu-load="medium"] .animated-bg-effect:not(.ballpit-bg) span:nth-child(n+3),
+body[data-gpu-load="medium"] .ballpit-bg span:nth-child(n+13),
+body[data-gpu-load="medium"] :is(.darkveil-bg,.soft-aurora-bg,.ferrofluid-bg) span{
+  display:none;
+}
+
+body[data-gpu-load="medium"] .darkveil-bg::before,
+body[data-gpu-load="medium"] .liquid-ather-bg span{
+  filter:blur(18px);
+}
+
+body:is(.light,.dark)[data-gpu-load="low"],
+body[data-gpu-load="low"] .animated-bg-effect,
+body[data-gpu-load="low"] .animated-bg-effect::before,
+body[data-gpu-load="low"] .animated-bg-effect::after,
+body[data-gpu-load="low"] .animated-bg-effect span{
+  animation-play-state:paused;
+}
+
+body[data-gpu-load="medium"] .timeline-card .memory-date-badge{
+  backdrop-filter:blur(5px);
+}
+
+body[data-gpu-load="low"] .timeline-card .memory-date-badge,
+body[data-gpu-load="low"] .timeline-card .memory-actions button,
+body[data-gpu-load="low"] .timeline-controls :is(.timeline-icon-control,.timeline-action-btn,.timeline-search-shell){
+  backdrop-filter:none;
+}
+
+body[data-gpu-load="low"] .timeline-container :is(.timeline-item,.timeline-card,.memory-thumbnail-image,.small-memory-open-btn){
+  transition:none;
+}
+
+body[data-gpu-load="low"] .timeline-container .timeline-card:hover{
+  transform:none;
+}
+
 .animated-background-shell{
   position:fixed;
   inset:0;

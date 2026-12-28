@@ -16,6 +16,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import ReminderWidget from "./components/ReminderWidget";
 import AnimatedBackground from "./components/AnimatedBackground";
 import ClickSpark from "./components/ClickSpark";
+import useGpuLoad from "./components/useGpuLoad";
 import { getAppearanceSettings, logoutUser, updateAppearanceSettings } from "./services/api";
 import { reconcilePushSubscription, unsubscribeFromPushNotifications } from "./pushNotifications";
 import {
@@ -77,6 +78,7 @@ function App(){
   const [showLogoutConfirm,setShowLogoutConfirm] = useState(false);
   const [loggingOut,setLoggingOut] = useState(false);
   const [authenticatedUserId,setAuthenticatedUserId] = useState(()=>getAuthenticatedUserId());
+  const gpu = useGpuLoad(authenticatedUserId, deviceProfile);
   const logoutCancelRef = useRef(null);
   const previousAuthenticatedUserIdRef = useRef(authenticatedUserId);
   const darkMode = settings.defaultTheme === "dark";
@@ -373,6 +375,7 @@ function App(){
   return(
 
     <ClickSpark
+      disabled={gpu.level !== "high"}
       sparkColor={sparkColor}
       sparkSize={12}
       sparkRadius={28}
@@ -487,7 +490,7 @@ function App(){
 
         <Route path="/timeline" element={
           <ProtectedRoute>
-            <MemoryTimeline />
+            <MemoryTimeline gpu={gpu} />
           </ProtectedRoute>
         } />
 

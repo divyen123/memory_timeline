@@ -1,9 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LayoutGroup } from "framer-motion";
 import JSZip from "jszip";
 import MemoryCard from "../components/MemoryCard";
 import { AlbumDialog, MemoryAlbumsDialog } from "../components/AlbumDialog";
 import { TimelineMemoryDialog, TimelineMemoryMenu } from "../components/TimelineMemoryActions";
+import TimelineBackgroundMenu from "../components/TimelineBackgroundMenu";
+import { InviteDialog, JumpToDateDialog } from "../components/TimelineDialogs";
+import TimelineSlideshow from "../components/TimelineSlideshow";
+import { CalendarDays, EyeOff, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createCategoryShare, deleteMemory, downloadMemoryImage, getImageUrl, getMemories, getMemoryImageList, getMemoryImageUrl, hideMemory, moveMemoriesToTrash, toggleFavorite, togglePin } from "../services/api";
 import PageTransition from "../components/PageTransition";
@@ -31,6 +35,7 @@ const MEMORY_BATCH_SIZE_BY_CARD_SIZE = {
   medium:8,
   large:6
 };
+const HEADER_FADE_DISTANCE = 200;
 const HIDDEN_IMAGE_MEMORY_TITLE = "app/hide-image/";
 
 const isHiddenReminderMemory = (memory) => (
@@ -48,11 +53,16 @@ const getMemoryTimestamp = (memory) => {
   return Number.isFinite(timestamp) ? timestamp : 0;
 };
 
+const titleOrder = new Intl.Collator("en", {numeric:true, sensitivity:"accent"});
 const compareMemories = (a, b, sortOrder) => {
   const pinDifference = Number(Boolean(b?.pinned)) - Number(Boolean(a?.pinned));
 
   if(pinDifference){
     return pinDifference;
+  }
+
+  if(sortOrder === "alphabetical"){
+    return titleOrder.compare(a.title, b.title) || String(a._id).localeCompare(String(b._id));
   }
 
   const requestedOrder = sortOrder === "oldest" ? 1 : -1;
@@ -115,7 +125,7 @@ function TrashSelectionDialog({selection, memories, onClose, onMoved}) {
   );
 }
 
-function MemoryTimeline() {
+function MemoryTimeline({gpu}) {
 
   const [memories, setMemories] = useState([]);
   const [message, setMessage] = useState("");
@@ -126,6 +136,9 @@ function MemoryTimeline() {
   const [categoryFilter, setCategoryFilter] = useState("All");
   const [showFavorites, setShowFavorites] = useState(false);
   const [viewMode, setViewMode] = useState(()=>loadSettings().defaultMemoryView);
+  const [tool, setTool] = useState(null);
+  const [privacy, setPrivacy] = useState(false);
+  const [dateFilter, setDateFilter] = useState(null);
   const [page, setPage] = useState(1);
   const [moreForQuery, setMoreForQuery] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -151,6 +164,7 @@ function MemoryTimeline() {
   const [exportFromDate, setExportFromDate] = useState("");
   const [exportToDate, setExportToDate] = useState("");
   const [exportFavoritesOnly, setExportFavoritesOnly] = useState(false);
+  const invalidExportDates = Boolean(exportFromDate && exportToDate && exportFromDate > exportToDate);
   const [exporting, setExporting] = useState(false);
   const [settings, setSettings] = useState(()=>loadSettings());
   const [isMobileTimeline, setIsMobileTimeline] = useState(()=>window.matchMedia("(max-width: 760px)").matches);
@@ -171,8 +185,6 @@ function MemoryTimeline() {
   const lastSoundReminderRef = useRef("");
   const reminderMenuRef = useRef(null);
   const filterMenuRef = useRef(null);
-  const exportMenuRef = useRef(null);
-  const selectButtonRef = useRef(null);
   const memoriesRef = useRef([]);
   const pinReconcileVersionRef = useRef(0);
   const listRequestVersionRef = useRef(0);
@@ -180,13 +192,15 @@ function MemoryTimeline() {
   const navigate = useNavigate();
   const categories = ["All","Personal","Family","Friends","Travel","School","Work","Other"];
   const memoryBatchSize = MEMORY_BATCH_SIZE_BY_CARD_SIZE[settings.cardSize] || MEMORY_BATCH_SIZE_BY_CARD_SIZE.medium;
-  const listQueryKey = JSON.stringify([
-    memoryBatchSize,
-    searchText,
-    sortOrder,
-    categoryFilter,
-    showFavorites
-  ]);
+  const listQuery = useMemo(()=>({
+    limit:memoryBatchSize,
+    search:searchText || undefined,
+    sort:sortOrder,
+    category:categoryFilter,
+    favorite:showFavorites ? "true" : undefined,
+    ...dateFilter
+  }), [memoryBatchSize, searchText, sortOrder, categoryFilter, showFavorites, dateFilter]);
+  const listQueryKey = JSON.stringify(listQuery);
   listQueryKeyRef.current = listQueryKey;
   // A new card size or filter must load its own first page before scrolling can append more.
   const hasMore = moreForQuery === listQueryKey;
@@ -200,14 +214,7 @@ function MemoryTimeline() {
     setLoading(true);
 
     try{
-      const res = await getMemories({
-        page:nextPage,
-        limit:memoryBatchSize,
-        search:searchText || undefined,
-        sort:sortOrder,
-        category:categoryFilter,
-        favorite:showFavorites ? "true" : undefined
-      });
+      const res = await getMemories({...listQuery, page:nextPage});
 
       if(
         listRequestVersionRef.current !== requestVersion ||
@@ -247,20 +254,13 @@ function MemoryTimeline() {
         setLoading(false);
       }
     }
-  }, [categoryFilter, listQueryKey, memoryBatchSize, searchText, showFavorites, sortOrder]);
+  }, [listQuery, listQueryKey, sortOrder]);
   const fetchLoadedMemoryPages = useCallback(async (loadedPageCount) => {
     const pageNumbers = Array.from(
       {length:Math.max(1, loadedPageCount)},
       (_, index)=>index + 1
     );
-    const responses = await Promise.all(pageNumbers.map((requestedPage)=>getMemories({
-      page:requestedPage,
-      limit:memoryBatchSize,
-      search:searchText || undefined,
-      sort:sortOrder,
-      category:categoryFilter,
-      favorite:showFavorites ? "true" : undefined
-    })));
+    const responses = await Promise.all(pageNumbers.map(page=>getMemories({...listQuery, page})));
     const lastResponse = responses[responses.length - 1];
 
     return {
@@ -271,7 +271,7 @@ function MemoryTimeline() {
       page:Number(lastResponse?.data?.page) || Math.max(1, loadedPageCount),
       hasMore:Boolean(lastResponse?.data?.hasMore)
     };
-  }, [categoryFilter, memoryBatchSize, searchText, showFavorites, sortOrder]);
+  }, [listQuery, sortOrder]);
 
 
   useEffect(() => {
@@ -285,6 +285,32 @@ function MemoryTimeline() {
   useEffect(() => {
     loadMemories(1, true);
   }, [loadMemories]);
+
+  useLayoutEffect(() => {
+    // The theme and logout buttons live outside the timeline in App.
+    const {style} = document.documentElement;
+    let lastOpacity;
+    const updateHeader = () => {
+      const opacity = Math.max(0, 1 - Math.max(0, window.scrollY) / HEADER_FADE_DISTANCE);
+      if(opacity === lastOpacity){ return; }
+
+      lastOpacity = opacity;
+      style.setProperty("--timeline-header-opacity", opacity);
+      style.setProperty("--timeline-header-visibility", opacity === 0 ? "hidden" : "visible");
+      if(opacity === 0){
+        setShowReminderPanel(false);
+        setShowFilterMenu(false);
+      }
+    };
+
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, {passive:true});
+    return () => {
+      window.removeEventListener("scroll", updateHeader);
+      style.removeProperty("--timeline-header-opacity");
+      style.removeProperty("--timeline-header-visibility");
+    };
+  }, []);
 
   const measureTimeline = useCallback(() => {
     const timeline = timelineRef.current;
@@ -382,7 +408,7 @@ function MemoryTimeline() {
   }, [shouldVirtualizeTimeline, updateVirtualRange]);
 
   useEffect(() => {
-    if(!showReminderPanel && !showFilterMenu && exportPanel !== "menu"){
+    if(!showReminderPanel && !showFilterMenu){
       return;
     }
 
@@ -397,9 +423,6 @@ function MemoryTimeline() {
         setShowFilterMenu(false);
       }
 
-      if(exportPanel === "menu" && exportMenuRef.current && !exportMenuRef.current.contains(target)){
-        setExportPanel(null);
-      }
     };
 
     document.addEventListener("pointerdown", closeOpenPanels);
@@ -407,24 +430,12 @@ function MemoryTimeline() {
     return () => {
       document.removeEventListener("pointerdown", closeOpenPanels);
     };
-  }, [showFilterMenu, showReminderPanel, exportPanel]);
-
-  useEffect(() => {
-    if(exportPanel !== "menu"){ return; }
-    const closeOnEscape = (event) => {
-      if(event.key === "Escape"){
-        setExportPanel(null);
-        selectButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [exportPanel]);
+  }, [showFilterMenu, showReminderPanel]);
 
   useEffect(() => {
     const target = loadMoreRef.current;
 
-    if(!target){
+    if(!target || tool === "slideshow"){
       return;
     }
 
@@ -437,7 +448,7 @@ function MemoryTimeline() {
     observer.observe(target);
 
     return () => observer.disconnect();
-  }, [hasMore, loading, loadMemories, page, pinningMemoryIds.length]);
+  }, [hasMore, loading, loadMemories, page, pinningMemoryIds.length, tool]);
 
   const pinnedMemories = useMemo(
     ()=>memories.filter((memory)=>Boolean(memory.pinned)),
@@ -790,9 +801,9 @@ function MemoryTimeline() {
     }
 
     return allMemories.filter((memory) => {
-      const memoryDate = new Date(memory.date);
-      const fromMatches = !filters.fromDate || memoryDate >= new Date(`${filters.fromDate}T00:00:00`);
-      const toMatches = !filters.toDate || memoryDate <= new Date(`${filters.toDate}T23:59:59`);
+      const memoryDate = memory.date.slice(0,10);
+      const fromMatches = !filters.fromDate || memoryDate >= filters.fromDate;
+      const toMatches = !filters.toDate || memoryDate <= filters.toDate;
       return fromMatches && toMatches;
     });
   };
@@ -1009,10 +1020,19 @@ function MemoryTimeline() {
     }
   };
 
-  const handleExportAll = async () => {
+  const exportMatching = async (filters, label) => {
+    setShowFilterMenu(false);
     setExportPanel(null);
-    await exportMemories(await fetchAllMemories(), "All Memories");
+    setExporting(true);
+    try{
+      await exportMemories(await fetchAllMemories(filters), label);
+    }catch{
+      setMessage("Unable to load memories for export");
+    }finally{
+      setExporting(false);
+    }
   };
+  const handleExportAll = ()=>exportMatching({}, "All Memories");
 
   const startSelection = () => {
     setExportPanel(null);
@@ -1079,15 +1099,14 @@ function MemoryTimeline() {
     }
   };
 
-  const handleFilteredExport = async () => {
-    const filtered = await fetchAllMemories({
+  const handleFilteredExport = () => {
+    const label = exportCategory === "All" ? "Filtered Memories" : `${exportCategory} Memories`;
+    return exportMatching({
       category:exportCategory,
       fromDate:exportFromDate,
       toDate:exportToDate,
       favorite:exportFavoritesOnly
-    });
-    const label = exportCategory === "All" ? "Filtered Memories" : `${exportCategory} Memories`;
-    await exportMemories(filtered, label);
+    }, label);
   };
 
   void exportTimeline;
@@ -1148,6 +1167,46 @@ function MemoryTimeline() {
     const day = String(date.getDate()).padStart(2, "0");
 
     return `${date.getFullYear()}-${month}-${day}`;
+  };
+
+  const applyDate = filter=>{
+    setTool(null);
+    setDateFilter(filter);
+    window.scrollTo(0, 0);
+  };
+  const dateLabel = dateFilter?.onThisDay
+    ? "On this day · " + new Date(dateFilter.onThisDay).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"UTC"})
+    : dateFilter?.period?.length === 7
+      ? new Date(dateFilter.period).toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"})
+      : dateFilter?.period;
+
+  const runTimelineAction = action=>{
+    if(VIEW_MODES.includes(action)){
+      setViewMode(action);
+      window.scrollTo(0, 0);
+    }else if(["newest", "oldest", "alphabetical"].includes(action)){
+      setSortOrder(action);
+      window.scrollTo(0, 0);
+    }else if(action.startsWith("gpu-")){
+      gpu.change(action.slice(4));
+    }else if(action === "export-all"){
+      handleExportAll();
+    }else if(action === "export-selected"){
+      if(selection?.size){ handleExportSelected(); }
+      else{ startSelection(); }
+    }else if(action === "export-filter"){
+      setExportPanel("filter");
+    }else if(action === "today"){
+      applyDate(dateFilter?.onThisDay ? null : {onThisDay:getTodayKey()});
+    }else if(action === "privacy"){
+      setPrivacy(value=>!value);
+    }else if(action === "appearance"){
+      navigate("/profile#appearance");
+    }else if(action === "about"){
+      navigate("/about");
+    }else{
+      setTool(action);
+    }
   };
 
   const getDaysUntilReminder = (reminderDate) => {
@@ -1245,7 +1304,7 @@ function MemoryTimeline() {
 
     <PageTransition>
 
-      <div className="timeline-container">
+      <div className={privacy ? "timeline-container timeline-private" : "timeline-container"}>
 
         {choosingAlbum && selection && (
           <MemoryAlbumsDialog selection={selection} onClose={()=>setChoosingAlbum(false)}
@@ -1430,6 +1489,8 @@ function MemoryTimeline() {
                   >
                     Old to new
                   </button>
+                  <button type="button" className={sortOrder === "alphabetical" ? "selected" : ""}
+                    onClick={()=>setSortOrder("alphabetical")}>Alphabetical</button>
                 </div>
 
                 <div className="timeline-filter-section">
@@ -1444,6 +1505,14 @@ function MemoryTimeline() {
                       {category}
                     </button>
                   ))}
+                </div>
+                <div className="timeline-filter-section">
+                  <span>Export</span>
+                  <button type="button" disabled={exporting} onClick={handleExportAll}>Export all</button>
+                  <button type="button" disabled={exporting} onClick={()=>{
+                    setShowFilterMenu(false);
+                    setExportPanel("filter");
+                  }}>Export by filter</button>
                 </div>
               </div>
               </>
@@ -1469,40 +1538,16 @@ function MemoryTimeline() {
           >
             <span className="timeline-control-glyph" aria-hidden="true">➕</span>
           </button>
-          <div className="timeline-select-menu" ref={exportMenuRef}
-            onBlur={(event)=>{
-              if(exportPanel === "menu" && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)){
-                setExportPanel(null);
-              }
-            }}>
-            <button type="button" ref={selectButtonRef}
-              className={`timeline-action-btn ${isSelecting || exportPanel === "menu" ? "active" : ""}`}
-              title="Select memories" aria-label="Select memories" aria-expanded={exportPanel === "menu"}
-              aria-controls={exportPanel === "menu" ? "timeline-export-menu" : undefined}
-              disabled={exporting} onClick={()=>setExportPanel(exportPanel === "menu" ? null : "menu")}>
+            <button type="button"
+              className={`timeline-action-btn ${isSelecting ? "active" : ""}`}
+              title="Select memories" aria-label="Select memories" aria-pressed={isSelecting}
+              disabled={exporting} onClick={isSelecting ? ()=>setSelection(null) : startSelection}>
               <svg aria-hidden="true" width="1.12em" height="1.12em" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="5" />
                 <path d="m7.5 12 3 3 6-6" />
               </svg>
             </button>
-            {exportPanel === "menu" && (
-              <div className="timeline-export-popover" id="timeline-export-menu">
-                <button type="button" onClick={handleExportAll}>
-                  <strong>Export all</strong>
-                  <small>Download every memory</small>
-                </button>
-                <button type="button" onClick={startSelection}>
-                  <strong>Export selected</strong>
-                  <small>Choose memories from the timeline</small>
-                </button>
-                <button type="button" onClick={()=>setExportPanel("filter")}>
-                  <strong>Export by filter</strong>
-                  <small>Category, date, or favorites</small>
-                </button>
-              </div>
-            )}
-          </div>
           <div className="timeline-toolbar-secondary">
           <button type="button" className="timeline-action-btn" title="Albums" aria-label="Albums"
             onClick={()=>navigate("/albums")}><span className="timeline-control-glyph" aria-hidden="true">📁</span></button>
@@ -1538,6 +1583,17 @@ function MemoryTimeline() {
 
         </div>
 
+        {(privacy || dateFilter) && (
+          <div className="timeline-status-actions">
+            {dateFilter && <button type="button" onClick={()=>applyDate(null)} aria-label="Show all dates">
+              <CalendarDays/>{dateLabel}<X/>
+            </button>}
+            {privacy && <button type="button" onClick={()=>setPrivacy(false)} aria-label="Turn off privacy mode">
+              <EyeOff/>Privacy mode<X/>
+            </button>}
+          </div>
+        )}
+
         {isSelecting && (
           <div className="export-selection-bar" role="group" aria-label="Selected memories">
             <div>
@@ -1565,7 +1621,12 @@ function MemoryTimeline() {
           </div>
         )}
 
-        {memories.length === 0 && !loading ? (
+        {memories.length === 0 && !loading && dateFilter ? (
+          <div className="empty-state">
+            <h3>{dateFilter.onThisDay ? "No memories from this day in past years" : "No memories in " + dateLabel}</h3>
+            <button type="button" onClick={()=>applyDate(null)}>Show all dates</button>
+          </div>
+        ) : memories.length === 0 && !loading ? (
           <div className="empty-state">
             <h3>No Memories Yet</h3>
             <p>Start your timeline with a moment worth keeping.</p>
@@ -1671,19 +1732,26 @@ function MemoryTimeline() {
 
     </PageTransition>
 
-    {exportPanel === "filter" && (
-      <div className="export-filter-overlay" onClick={()=>setExportPanel(null)}>
-        <div className="export-filter-dialog" onClick={(event)=>event.stopPropagation()}>
-          <div className="export-filter-heading">
-            <div>
-              <span>Custom export</span>
-              <h3>Export by filter</h3>
-            </div>
-            <button type="button" aria-label="Close export filters" onClick={()=>setExportPanel(null)}>
-              &#10005;
-            </button>
-          </div>
+    {!tool && !previewMemory && !preview.memoryToDelete && !memoryActionDialog &&
+      !choosingAlbum && !confirmingDelete && !exportPanel && !activeReminder && (
+      <TimelineBackgroundMenu view={viewMode} sort={sortOrder} gpu={gpu} privacy={privacy}
+        canPlay={memories.length > 0 && !loading && !pinningMemoryIds.length}
+        exporting={exporting} selectedCount={selection?.size} onThisDay={Boolean(dateFilter?.onThisDay)}
+        onOpen={()=>{
+          setMemoryMenu(null);
+          setShowFilterMenu(false);
+          setShowReminderPanel(false);
+        }} onAction={runTimelineAction}/>
+    )}
+    {tool === "date" && <JumpToDateDialog period={dateFilter?.period} onClose={()=>setTool(null)}
+      onJump={period=>applyDate({period})}/>}
+    {tool === "invite" && <InviteDialog onClose={()=>setTool(null)}/>}
+    {tool === "slideshow" && <TimelineSlideshow memories={memories} hasMore={hasMore} loading={loading}
+      onMore={()=>loadMemories(page + 1)} onClose={()=>setTool(null)}/>}
 
+    {exportPanel === "filter" && (
+      <AlbumDialog title="Export by filter" className="album-glass-dialog export-filter-dialog"
+        onClose={()=>setExportPanel(null)}>
           <label>
             Category
             <select value={exportCategory} onChange={(event)=>setExportCategory(event.target.value)}>
@@ -1711,16 +1779,16 @@ function MemoryTimeline() {
             Favorites only
           </label>
 
-          <div className="export-filter-actions">
-            <button type="button" className="export-cancel-btn" onClick={()=>setExportPanel(null)}>
+          {invalidExportDates && <p role="alert">Choose an end date on or after the start date.</p>}
+          <div className="album-dialog-actions">
+            <button type="button" onClick={()=>setExportPanel(null)}>
               Cancel
             </button>
-            <button type="button" className="export-confirm-btn" disabled={exporting} onClick={handleFilteredExport}>
+            <button type="button" className="album-save-button" disabled={exporting || invalidExportDates} onClick={handleFilteredExport}>
               {exporting ? "Preparing..." : "Export memories"}
             </button>
           </div>
-        </div>
-      </div>
+      </AlbumDialog>
     )}
 
     {activeReminder && (

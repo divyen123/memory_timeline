@@ -605,6 +605,29 @@ exports.getMemories = async (req, res) => {
     const limit = Math.min(Math.max(Number(req.query.limit || 12), 1), 30);
     const sortOrder = req.query.sort === "oldest" ? 1 : -1;
     const query = activeMemoryQuery({userId:req.user.userId});
+    const {period, onThisDay} = req.query;
+
+    // Memories use calendar dates stored at midnight UTC. The client supplies
+    // its local calendar day, which can differ from the server's current day.
+    if(period !== undefined){
+      if(onThisDay !== undefined || typeof period !== "string" || !/^[1-9]\d{3}(-(0[1-9]|1[0-2]))?$/.test(period)){
+        return res.status(400).json({message:"Choose a valid year or month."});
+      }
+      const [year, month] = period.split("-").map(Number);
+      const start = new Date(Date.UTC(year, month ? month - 1 : 0, 1));
+      const end = new Date(Date.UTC(year, month || 12, 1));
+      query.date = trusted({$gte:start, $lt:end});
+    }else if(onThisDay !== undefined){
+      const day = typeof onThisDay === "string" && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(onThisDay) ? new Date(onThisDay) : null;
+      if(!day || !Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== onThisDay){
+        return res.status(400).json({message:"Choose a valid calendar date."});
+      }
+      query.date = trusted({$lt:new Date(Date.UTC(day.getUTCFullYear(), 0, 1))});
+      query.$expr = trusted({$and:[
+        {$eq:[{$month:"$date"}, day.getUTCMonth() + 1]},
+        {$eq:[{$dayOfMonth:"$date"}, day.getUTCDate()]}
+      ]});
+    }
 
     if(req.query.category && req.query.category !== "All"){
       query.category = req.query.category;
@@ -623,13 +646,18 @@ exports.getMemories = async (req, res) => {
       ];
     }
 
+    const list = Memory.find(query);
+    const count = Memory.countDocuments(query);
+    if(req.query.sort === "alphabetical"){
+      const collation = {locale:"en", strength:2, numericOrdering:true};
+      list.collation(collation).sort({pinned:-1, title:1, _id:1});
+      count.collation(collation);
+    }else{
+      list.sort({pinned:-1, date:sortOrder, _id:sortOrder});
+    }
     const [memories,total] = await Promise.all([
-      Memory.find(query)
-        .sort({pinned:-1, date:sortOrder, _id:sortOrder})
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean(),
-      Memory.countDocuments(query)
+      list.skip((page - 1) * limit).limit(limit).lean(),
+      count
     ]);
 
     res.json({

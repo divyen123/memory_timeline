@@ -3,6 +3,7 @@ import { getDeviceProfile } from "../settings";
 import "./ClickSpark.css";
 
 const ClickSpark = ({
+  disabled = false,
   sparkColor = "#fff",
   sparkSize = 10,
   sparkRadius = 15,
@@ -14,13 +15,14 @@ const ClickSpark = ({
 }) => {
   const canvasRef = useRef(null);
   const sparksRef = useRef([]);
-  const startTimeRef = useRef(null);
+  const requestDraw = useRef(null);
   const reduceMotionRef = useRef(false);
-  const [sparkDisabled, setSparkDisabled] = useState(() => getDeviceProfile() === "mobile");
+  const [mobile, setMobile] = useState(() => getDeviceProfile() === "mobile");
+  const sparkDisabled = disabled || mobile;
 
   useEffect(() => {
     const updateDeviceProfile = () => {
-      setSparkDisabled(getDeviceProfile() === "mobile");
+      setMobile(getDeviceProfile() === "mobile");
     };
 
     updateDeviceProfile();
@@ -129,10 +131,6 @@ const ClickSpark = ({
     let animationId;
 
     const draw = (timestamp) => {
-      if(!startTimeRef.current){
-        startTimeRef.current = timestamp;
-      }
-
       context.clearRect(0, 0, canvas.width, canvas.height);
 
       if(!reduceMotionRef.current){
@@ -165,13 +163,17 @@ const ClickSpark = ({
         });
       }
 
-      animationId = requestAnimationFrame(draw);
+      animationId = sparksRef.current.length ? requestAnimationFrame(draw) : null;
     };
 
-    animationId = requestAnimationFrame(draw);
+    requestDraw.current = ()=>{
+      if(!animationId){ animationId = requestAnimationFrame(draw); }
+    };
 
     return () => {
+      requestDraw.current = null;
       cancelAnimationFrame(animationId);
+      context.clearRect(0, 0, canvas.width, canvas.height);
     };
   }, [sparkDisabled, sparkColor, sparkSize, sparkRadius, duration, easeFunc, extraScale]);
 
@@ -194,6 +196,7 @@ const ClickSpark = ({
     }));
 
     sparksRef.current.push(...newSparks);
+    requestDraw.current?.();
   }, [sparkDisabled, sparkCount]);
 
   useEffect(() => {
@@ -220,13 +223,9 @@ const ClickSpark = ({
     };
   }, [sparkDisabled, createSpark]);
 
-  if(sparkDisabled){
-    return children;
-  }
-
   return (
     <div className="click-spark">
-      <canvas ref={canvasRef} className="click-spark-canvas" aria-hidden="true" />
+      {!sparkDisabled && <canvas ref={canvasRef} className="click-spark-canvas" aria-hidden="true" />}
       {children}
     </div>
   );

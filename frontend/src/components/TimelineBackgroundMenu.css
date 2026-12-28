@@ -1,0 +1,190 @@
+/* Share the glass surface and button typography with the memory context menu. */
+body .album-context-menu.timeline-background-menu {
+  width:clamp(224px,15.5rem,278px);
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  padding:6px;
+  overscroll-behavior:contain;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 16px 40px rgba(4,6,22,.23),0 3px 9px rgba(4,6,22,.1);
+  user-select:none;
+  -webkit-touch-callout:none;
+  outline:none;
+}
+body .album-context-menu.timeline-background-menu button {
+  position:relative;
+  flex:none;
+  width:100%;
+  min-height:36px;
+  padding:8px 11px;
+  line-height:1.3;
+  text-align:left;
+}
+.timeline-background-menu button span { flex:1; }
+.timeline-background-menu button > svg { flex:none; }
+.timeline-background-menu button small {
+  text-transform:capitalize;
+  font-size:.78em;
+  font-variant-numeric:tabular-nums;
+  opacity:.72;
+}
+.timeline-background-menu .timeline-menu-arrow { width:15px; opacity:.7; }
+.timeline-background-menu .timeline-menu-check { stroke-width:2.3; }
+body .timeline-background-menu button:disabled { cursor:default; opacity:.45; background:none; }
+body .timeline-background-menu button:is([aria-expanded=true],[aria-checked=true]) {
+  background:color-mix(in srgb,currentColor 10%,transparent);
+}
+body .timeline-background-menu button:enabled:is(:hover,:focus-visible) {
+  background:color-mix(in srgb,currentColor 16%,transparent);
+}
+.timeline-background-menu .timeline-menu-divider { margin-top:9px; }
+.timeline-background-menu .timeline-menu-divider::before {
+  content:"";
+  position:absolute;
+  inset:-5px 9px auto;
+  height:1px;
+  background:currentColor;
+  opacity:.15;
+}
+@media (pointer:coarse) {
+  body .album-context-menu.timeline-background-menu button { min-height:42px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:not([data-gpu-load=low]) .timeline-background-menu { animation:timelineMenuIn .14s ease-out; }
+}
+@keyframes timelineMenuIn {
+  from { opacity:0; transform:translateY(3px) scale(.987); }
+  to { opacity:1; transform:none; }
+}
+
+.timeline-private :is(.memory-thumbnail-image,.calendar-memory-thumbnail img) {
+  filter:blur(15px) !important;
+  transition:none !important;
+}
+.timeline-status-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  margin:14px auto 0;
+}
+.timeline-status-actions button {
+  display:inline-flex;
+  width:auto;
+  align-items:center;
+  gap:8px;
+  padding:8px 12px;
+  border:1px solid color-mix(in srgb,currentColor 22%,transparent);
+  background:color-mix(in srgb,var(--container-solid-bg) 80%,transparent);
+  color:var(--container-text-color);
+  border-radius:100px;
+  font-size:.9rem;
+}
+.timeline-status-actions svg { width:16px; height:16px; }
+.timeline-status-actions svg:last-child { opacity:.68; }
+
+body .album-dialog.timeline-tool-dialog { width:min(360px,92vw); max-height:90dvh; }
+.timeline-tool-dialog .album-dialog-content { padding:20px; gap:14px; }
+.timeline-tool-dialog .album-dialog-actions { flex-wrap:wrap; }
+.timeline-tool-dialog .album-dialog-actions button { display:flex; align-items:center; gap:7px; }
+.timeline-date-form { display:grid; gap:14px; }
+.timeline-year { display:flex; gap:12px; justify-content:center; align-items:center; }
+.timeline-tool-dialog .timeline-year button { padding:9px; display:grid; place-items:center; }
+body .timeline-tool-dialog input {
+  text-align:center;
+  background:color-mix(in srgb,currentColor 8%,transparent);
+  color:inherit;
+  box-shadow:none;
+  min-width:0;
+  border:1px solid color-mix(in srgb,currentColor 18%,transparent);
+  border-radius:12px;
+  padding:9px;
+  margin:0;
+}
+body .timeline-tool-dialog .timeline-year input {
+  flex:1;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  font-size:1.2rem;
+}
+.timeline-months { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.timeline-tool-dialog .timeline-months button { padding:10px 2px; width:100%; border-color:transparent; }
+.timeline-months button:last-child { grid-column:1/-1; }
+.timeline-months button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--button-bg-color) 28%,transparent);
+  border-color:color-mix(in srgb,var(--button-bg-color),currentColor);
+}
+.timeline-invite-code { justify-self:center; border-radius:12px; }
+.timeline-invite p { text-align:center; font-size:.94rem; }
+.timeline-invite .album-dialog-actions { justify-content:center; }
+
+body:has(.timeline-slideshow[open]) { overflow:hidden; }
+.timeline-slideshow[open] {
+  position:fixed;
+  inset:0;
+  display:grid;
+  place-items:center;
+  padding:0;
+  margin:0;
+  width:100%;
+  height:100dvh;
+  max-height:none;
+  max-width:none;
+  background:#080912;
+  color:white;
+  border:none;
+  overflow:hidden;
+}
+.timeline-slideshow img {
+  display:block;
+  width:100%;
+  height:100dvh;
+  object-fit:contain;
+  object-position:center !important;
+  opacity:0;
+}
+.timeline-slideshow img.slide-ready { opacity:1; }
+.timeline-slideshow .slide-status { position:absolute; }
+@media (prefers-reduced-motion:no-preference) {
+  body:not([data-gpu-load=low]) .timeline-slideshow img { transition:opacity .38s ease; }
+}
+.timeline-slideshow button {
+  width:42px;
+  height:42px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  padding:0;
+  color:white;
+  border:1px solid rgba(255,255,255,.24);
+  background:rgba(25,25,42,.62);
+  backdrop-filter:blur(12px);
+  box-shadow:none;
+}
+.timeline-slideshow button:disabled { opacity:.48; }
+.timeline-slideshow button:enabled:hover { background:rgba(70,70,95,.82); }
+.slideshow-close {
+  position:absolute;
+  top:max(18px,env(safe-area-inset-top));
+  right:max(18px,env(safe-area-inset-right));
+  z-index:1;
+}
+.timeline-slideshow footer {
+  position:absolute;
+  bottom:0;
+  width:100%;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  padding:56px 26px max(24px,env(safe-area-inset-bottom));
+  align-items:center;
+  gap:14px;
+  background:linear-gradient(transparent,rgba(5,6,15,.85));
+}
+.timeline-slideshow strong { display:block; font-size:1.25rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.timeline-slideshow small { opacity:.84; font-variant-numeric:tabular-nums; }
+.timeline-slideshow footer > small { text-align:right; }
+.slideshow-controls { display:flex; gap:10px; }
+@media (max-width:620px) {
+  .timeline-slideshow footer { grid-template-columns:minmax(0,1fr) auto; padding-inline:18px; }
+  .slideshow-controls { grid-column:1/-1; grid-row:2; justify-content:center; }
+}

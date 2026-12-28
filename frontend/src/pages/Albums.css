@@ -199,7 +199,7 @@ body .album-folder .album-folder-more:is(:hover,:focus-visible,[aria-expanded=tr
   backdrop-filter:blur(16px);
 }
 body.light .album-context-menu { background:rgba(255,255,255,.96); color:#242038; border-color:rgba(68,46,103,.16); }
-body .album-context-menu [role=menuitem] {
+body .album-context-menu :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]) {
   display:flex;
   align-items:center;
   gap:10px;

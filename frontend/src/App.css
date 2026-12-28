@@ -29,6 +29,7 @@
   --timeline-line-color:rgba(255,255,255,0.58);
   --timeline-dot-color:#ff5f8f;
   --timeline-dot-center:#fff7fb;
+  --timeline-header-fade:opacity 200ms ease-out, visibility 200ms linear;
   --adaptive-icon-color:white;
   --toolbar-icon-font-size:24px;
   --toolbar-button-size:54px;
@@ -3086,6 +3087,27 @@ body.light .toggle-btn::before{
   padding-top:48px;
 }
 
+@media (prefers-reduced-motion:reduce){
+  :root{
+    --timeline-header-fade:opacity 0s, visibility 0s;
+  }
+}
+
+.timeline-title-button,
+.reminder-menu,
+.timeline-controls-shell,
+.top-buttons{
+  visibility:var(--timeline-header-visibility, visible);
+}
+
+/* Fade the controls individually so their popovers stay readable. */
+.timeline-title-button,
+.reminder-icon-btn,
+.timeline-controls :is(.timeline-search-shell,.filter-icon-control,.filter-toggle,.timeline-action-btn),
+.top-buttons{
+  opacity:var(--timeline-header-opacity, 1);
+}
+
 .timeline-title{
   position:fixed;
   top:28px;
@@ -3122,6 +3144,7 @@ body.light .toggle-btn::before{
   box-shadow:none !important;
   backdrop-filter:none;
   transition:
+    var(--timeline-header-fade),
     transform 0.22s ease,
     background 0.22s ease,
     border-color 0.22s ease,
@@ -3516,12 +3539,6 @@ body.light .about-modal-details{
   display:contents;
 }
 
-.timeline-select-menu{
-  position:relative;
-  width:100%;
-  min-width:0;
-}
-
 body .timeline-memory-context-menu{
   --timeline-menu-tint:#090e20 76%;
   width:190px;
@@ -3600,9 +3617,10 @@ body .album-dialog.timeline-memory-dialog{
   width:min(1760px,94vw);
   display:flex;
   justify-content:center;
+  transition:var(--timeline-header-fade);
 }
 
-.timeline-controls-shell:has(.timeline-filter-popover, .timeline-export-popover){
+.timeline-controls-shell:has(.timeline-filter-popover){
   z-index:70;
 }
 
@@ -3618,7 +3636,7 @@ body .album-dialog.timeline-memory-dialog{
   border:1px solid rgba(255,255,255,0.22);
   box-shadow:0 12px 30px rgba(0,0,0,0.18);
   backdrop-filter:blur(14px);
-  transition:background 0.25s ease, box-shadow 0.25s ease;
+  transition:var(--timeline-header-fade), background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .timeline-search-shell.open{
@@ -3712,7 +3730,7 @@ body:not(.light) .timeline-search::placeholder{
 
 .timeline-search-shell.open .timeline-search-go{
   opacity:1;
-  visibility:visible;
+  visibility:inherit;
   transition:opacity 160ms ease 80ms, visibility 0s;
 }
 
@@ -3916,12 +3934,13 @@ body.toolbar-icons-separate .filter-icon-control.active .filter-funnel-icon::aft
   background:color-mix(in srgb, var(--button-bg-color) 86%, #ffffff);
 }
 
-.timeline-icon-control{
-  margin-bottom:0;
+.timeline-icon-control,
+.timeline-action-btn{
   flex:0 0 auto;
-  background:#2563eb;
+}
+
+.timeline-icon-control{
   box-shadow:none;
-  transition:transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .timeline-icon-control:hover,
@@ -3963,17 +3982,12 @@ body.toolbar-icons-separate .filter-icon-control.active .filter-funnel-icon::aft
   background:white;
 }
 
-.filter-toggle{
-  background:#2563eb;
-  margin-bottom:0;
-  transition:transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
-}
-
+.timeline-icon-control,
+.filter-toggle,
 .timeline-action-btn{
-  flex:0 0 auto;
   margin-bottom:0;
   background:#2563eb;
-  transition:transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  transition:var(--timeline-header-fade), transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
 }
 
 .timeline-action-btn:hover,
@@ -4109,88 +4123,6 @@ body.light .timeline-filter-section button{
   margin:12px 0 8px;
 }
 
-.timeline-export-popover{
-  position:absolute;
-  top:calc(100% + 4px);
-  left:50%;
-  translate:-50% 0;
-  z-index:60;
-  width:min(244px,82vw);
-  margin:0;
-  padding:6px;
-  display:grid;
-  gap:4px;
-  border:1px solid rgba(255,255,255,0.24);
-  border-radius:16px;
-  background:rgba(22,23,42,0.68);
-  box-shadow:0 22px 56px rgba(3,4,18,0.34), inset 0 1px 0 rgba(255,255,255,0.16);
-  backdrop-filter:blur(22px) saturate(1.12);
-  animation:exportMenuPop 0.18s ease-out both;
-}
-
-body.light .timeline-export-popover{
-  background:rgba(255,255,255,0.56);
-  border-color:rgba(31,31,51,0.14);
-  box-shadow:0 22px 58px rgba(31,31,51,0.18), inset 0 1px 0 rgba(255,255,255,0.72);
-}
-
-@keyframes exportMenuPop{
-  from{
-    opacity:0;
-    transform:translateY(-8px) scale(0.97);
-  }
-  to{
-    opacity:1;
-    transform:translateY(0) scale(1);
-  }
-}
-
-.timeline-export-popover button{
-  width:100%;
-  min-height:43px;
-  margin:0;
-  padding:7px 10px;
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  justify-content:center;
-  gap:2px;
-  border-radius:11px;
-  background:rgba(255,255,255,0.13);
-  border:1px solid rgba(255,255,255,0.16);
-  box-shadow:none;
-  text-align:left;
-}
-
-body.light .timeline-export-popover button{
-  background:rgba(31,31,51,0.08);
-  border-color:rgba(31,31,51,0.1);
-  color:#25213d;
-}
-
-.timeline-export-popover button:hover{
-  transform:translateY(-2px);
-  background:color-mix(in srgb, var(--button-bg-color) 30%, rgba(255,255,255,0.2));
-}
-
-.timeline-export-popover strong{
-  color:white;
-  font-size:12.5px;
-}
-
-.timeline-export-popover small{
-  color:rgba(255,255,255,0.66);
-  font-size:9.5px;
-}
-
-body.light .timeline-export-popover strong{
-  color:#25213d;
-}
-
-body.light .timeline-export-popover small{
-  color:rgba(37,33,61,0.66);
-}
-
 .export-selection-bar{
   position:sticky;
   top:calc(14px + env(titlebar-area-height, 0px));
@@ -4268,16 +4200,6 @@ body.light .export-selection-bar .selection-delete-btn{
   gap:8px;
 }
 
-.export-filter-actions button{
-  width:auto;
-  min-width:82px;
-  margin:0;
-  padding:8px 11px;
-  border-radius:10px;
-  box-shadow:none;
-  font-size:11px;
-}
-
 .export-cancel-btn{
   background:rgba(255,255,255,0.12);
 }
@@ -4292,85 +4214,31 @@ body.light .export-selection-bar .selection-delete-btn{
   transform:none;
 }
 
-.export-filter-overlay{
-  position:fixed;
-  inset:0;
-  z-index:1500;
-  padding:24px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:rgba(4,5,20,0.74);
-  backdrop-filter:blur(12px);
-}
-
-.export-filter-dialog{
-  width:min(560px,94vw);
-  padding:26px;
-  display:grid;
-  gap:19px;
-  border:1px solid rgba(255,255,255,0.2);
-  border-radius:26px;
-  background:linear-gradient(145deg,rgba(43,43,82,0.98),rgba(25,26,55,0.98));
-  color:white;
-  box-shadow:0 30px 80px rgba(0,0,0,0.5);
-}
-
-.export-filter-heading{
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:20px;
-}
-
-.export-filter-heading span{
-  color:#ff7ca5;
-  font-size:12px;
-  font-weight:800;
-  letter-spacing:0.1em;
-  text-transform:uppercase;
-}
-
-.export-filter-heading h3{
-  margin:5px 0 0;
-  color:white;
-  font-size:28px;
-}
-
-.export-filter-heading button{
-  width:38px;
-  height:38px;
-  margin:0;
-  padding:0;
-  border-radius:50%;
-  background:rgba(255,255,255,0.1);
-  box-shadow:none;
-}
-
 .export-filter-dialog label{
   display:grid;
   gap:8px;
-  color:rgba(255,255,255,0.76);
-  font-size:13px;
+  min-width:0;
+  font-size:.95rem;
   font-weight:700;
 }
 
-.export-filter-dialog select,
-.export-filter-dialog input[type="date"]{
+.album-dialog.export-filter-dialog select,
+.album-dialog.export-filter-dialog input[type="date"]{
   width:100%;
+  min-width:0;
   margin:0;
-  padding:12px 14px;
-  border:1px solid rgba(255,255,255,0.14);
-  border-radius:13px;
-  background:rgba(255,255,255,0.1);
-  color:white;
-  color-scheme:dark;
+  padding:10px 12px;
+  border:1px solid rgba(150,150,170,.5);
+  border-radius:12px;
+  background:rgba(130,130,155,.1);
+  box-shadow:none;
+  color:inherit;
+  font:inherit;
 }
 
-.export-filter-dialog option{
-  background:#25264b;
-  color:white;
-}
+body.dark .export-filter-dialog { color-scheme:dark; }
+body.light .export-filter-dialog { color-scheme:light; }
+.export-filter-dialog .album-dialog-actions { flex-wrap:wrap; }
 
 .export-date-fields{
   display:grid;
@@ -4382,21 +4250,16 @@ body.light .export-selection-bar .selection-delete-btn{
   display:flex;
   align-items:center;
   gap:10px;
-  color:white;
 }
 
-.export-favorite-option input{
+.export-favorite-option input[type=checkbox]{
   width:20px;
   height:20px;
+  min-height:0;
+  padding:0;
   margin:0;
-  accent-color:#ff4b7d;
-}
-
-.export-filter-actions{
-  display:flex;
-  justify-content:flex-end;
-  gap:10px;
-  padding-top:4px;
+  backdrop-filter:none;
+  accent-color:var(--button-bg-color);
 }
 
 .reminder-menu{
@@ -9100,11 +8963,6 @@ body.light .days-counter{
     grid-column:2 / span 2;
   }
 
-  .timeline-select-menu .timeline-export-popover{
-    left:auto;
-    right:0;
-    translate:none;
-  }
 }
 
 @media (max-width:760px){
@@ -9321,6 +9179,11 @@ body.light .days-counter{
     text-align:right;
   }
 
+  /* The full-width toolbar would scroll through the corner controls on mobile. */
+  .container:has(.timeline-controls-shell) :is(.timeline-title,.reminder-menu,.top-buttons){
+    position:absolute;
+  }
+
   .timeline-controls-shell{
     width:calc(100vw - 24px);
   }
@@ -9366,28 +9229,6 @@ body.light .days-counter{
     overflow:auto;
   }
 
-  .timeline-export-popover{
-    top:calc(100% + 8px);
-    width:min(226px, calc(100vw - 36px));
-    padding:6px;
-    gap:4px;
-    border-radius:15px;
-  }
-
-  .timeline-export-popover button{
-    min-height:40px;
-    padding:7px 9px;
-    border-radius:10px;
-  }
-
-  .timeline-export-popover strong{
-    font-size:12px;
-  }
-
-  .timeline-export-popover small{
-    font-size:9px;
-    line-height:1.15;
-  }
 
   .timeline{
     width:100%;
@@ -9673,8 +9514,7 @@ body.light .days-counter{
   }
 
   .preview-overlay,
-  .confirm-overlay,
-  .export-filter-overlay{
+  .confirm-overlay{
     padding:16px;
     align-items:flex-start;
     overflow:auto;
@@ -9711,24 +9551,8 @@ body.light .days-counter{
     flex-wrap:wrap;
   }
 
-  .export-filter-dialog{
-    width:100%;
-    margin:auto 0;
-    padding:20px 16px;
-    border-radius:20px;
-  }
-
   .export-date-fields{
     grid-template-columns:1fr;
-  }
-
-  .export-filter-actions{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-  }
-
-  .export-filter-actions button{
-    width:100%;
   }
 
   .confirm-dialog{
@@ -10863,7 +10687,6 @@ body.tile-card-shape-circle .small-container-memory .calendar-memory-thumbnail::
 
   .glass-card,
   .timeline-filter-popover,
-  .timeline-export-popover,
   .reminder-popover,
   .profile-summary-card,
   .profile-card,
@@ -13538,38 +13361,8 @@ body :where(.hide-eye-emoji,.toggle-btn,.logout-btn,.memory-action-icon,.preview
   }
 }
 
-/* Mobile-only polish for authenticated images, hidden view, preview actions, and export menu. */
+/* Mobile-only polish for authenticated images, hidden view and preview actions. */
 @media (max-width:760px){
-  .timeline-export-popover{
-    background:
-      linear-gradient(145deg, rgba(255,255,255,0.24), rgba(255,255,255,0.1)),
-      rgba(18,19,42,0.72);
-    border:1px solid rgba(255,255,255,0.24);
-    box-shadow:0 22px 58px rgba(3,4,18,0.34), inset 0 1px 0 rgba(255,255,255,0.2);
-    backdrop-filter:blur(22px) saturate(1.16);
-    -webkit-backdrop-filter:blur(22px) saturate(1.16);
-  }
-
-  body.light .timeline-export-popover{
-    background:
-      linear-gradient(145deg, rgba(255,255,255,0.72), rgba(255,255,255,0.44)),
-      rgba(255,255,255,0.58);
-    border-color:rgba(31,31,51,0.14);
-    box-shadow:0 22px 58px rgba(31,31,51,0.18), inset 0 1px 0 rgba(255,255,255,0.78);
-  }
-
-  .timeline-export-popover button{
-    background:rgba(255,255,255,0.1);
-    border:1px solid rgba(255,255,255,0.13);
-    backdrop-filter:blur(10px);
-    -webkit-backdrop-filter:blur(10px);
-  }
-
-  body.light .timeline-export-popover button{
-    background:rgba(31,31,51,0.08);
-    border-color:rgba(31,31,51,0.1);
-  }
-
   .hidden-images-title{
     top:19px;
     left:56px;
@@ -14785,6 +14578,7 @@ body.animated-background-theme .profile-summary-card{
 .reminder-menu,
 .reminder-icon-btn{
   transition:
+    var(--timeline-header-fade),
     left 0.3s ease,
     right 0.3s ease,
     top 0.3s ease,
@@ -14813,12 +14607,16 @@ body.animated-background-theme.top-actions-left .reminder-menu{
   }
 
   .top-buttons,
-  .top-buttons .toggle-btn,
-  .top-buttons .logout-btn,
   .reminder-menu,
   .reminder-icon-btn,
+  .timeline-controls :is(.filter-icon-control,.filter-toggle,.timeline-action-btn){
+    transition:var(--timeline-header-fade);
+  }
+
+  .top-buttons .toggle-btn,
+  .top-buttons .logout-btn,
   .timeline-toolbar button,
-  .timeline-controls button,
+  .timeline-controls button:not(.filter-icon-control,.filter-toggle,.timeline-action-btn),
   .memory-card,
   .memory-photo-wrap,
   .memory-card-overlay{

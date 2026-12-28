@@ -107,9 +107,6 @@ function MemoryCard({
     <motion.div
       ref={cardRef}
       className={`timeline-item hidden ${isVisible ? "show" : ""} ${index % 2 === 0 ? "left" : "right"} ${selectionMode ? "selection-mode" : ""} ${selected ? "selected-memory" : ""} ${hiddenMode ? "hidden-memory-item" : ""} ${isTransitionSource ? "shared-transition-source" : ""}`}
-      onClick={menu ? undefined : handleDetails}
-      onContextMenu={contextMenu?.onContextMenu}
-      onKeyDown={contextMenu?.onKeyDown}
       animate={isTransitionDimmed ? "dimmed" : "visible"}
       variants={timelineItemPresenceVariants}
       initial={false}
@@ -117,6 +114,9 @@ function MemoryCard({
 
       <div
         className={`timeline-card ${displayImages[0] ? "" : "no-photo"}`}
+        onClick={menu ? undefined : handleDetails}
+        onContextMenu={contextMenu?.onContextMenu}
+        onKeyDown={contextMenu?.onKeyDown}
       >
         {selectionMode && (
           <button

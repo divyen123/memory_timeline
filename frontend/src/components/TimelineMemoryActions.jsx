@@ -17,7 +17,7 @@ export function TimelineMemoryMenu({menu, onClose, onAction}) {
   const actions = [
     ["delete", "Delete"], ["edit", "Edit"], ["folder", "Add to folder"],
     ["info", "Info"], ["hide", "Hide"],
-    ["favorite", memory.favorite ? "Remove from favorites" : "Favorite"]
+    ["favorite", memory.favorite ? "Remove" : "Favorite"]
   ];
 
   useLayoutEffect(()=>{

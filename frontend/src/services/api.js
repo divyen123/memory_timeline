@@ -188,6 +188,15 @@ export const updateMemory = (id,data)=>API.put(`/memories/${id}`,data);
 /* GET MEMORIES */
 export const getMemories = (params)=>API.get("/memories",{params});
 export const getMemory = (id)=>API.get(`/memories/${id}`);
+export const getAlbums = (params)=>API.get("/albums", {params});
+export const createAlbum = (name)=>API.post("/albums", {name});
+export const getAlbum = (id)=>API.get(`/albums/${id}`);
+export const updateAlbum = (id, data)=>API.patch(`/albums/${id}`, data);
+export const deleteAlbum = (id)=>API.delete(`/albums/${id}`);
+export const getAlbumMemories = (id, params)=>API.get(`/albums/${id}/memories`, {params});
+export const setAlbumMemory = (albumId, memoryId, included)=>included
+  ? API.put(`/albums/${albumId}/memories/${memoryId}`)
+  : API.delete(`/albums/${albumId}/memories/${memoryId}`);
 export const downloadMemoryImage = (id,index)=>API.get(`/memories/${id}/images/${index}/download`, {
   responseType:"blob"
 });

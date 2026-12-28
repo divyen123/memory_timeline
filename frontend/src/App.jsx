@@ -5,6 +5,7 @@ import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import AddMemory from "./pages/AddMemory";
 import MemoryTimeline from "./pages/MemoryTimeline";
+import Albums from "./pages/Albums";
 import MemoryDetails from "./pages/MemoryDetails";
 import Profile from "./pages/Profile";
 import Trash from "./pages/Trash";
@@ -488,6 +489,9 @@ function App(){
             <MemoryTimeline />
           </ProtectedRoute>
         } />
+
+        <Route path="/albums" element={<ProtectedRoute><Albums /></ProtectedRoute>} />
+        <Route path="/albums/:id" element={<ProtectedRoute><Albums /></ProtectedRoute>} />
 
         <Route path="/about" element={
           <ProtectedRoute>

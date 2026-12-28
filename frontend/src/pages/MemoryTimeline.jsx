@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import JSZip from "jszip";
 import MemoryCard from "../components/MemoryCard";
+import { MemoryAlbumsDialog } from "../components/AlbumDialog";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createCategoryShare, createMemoryShare, downloadMemoryImage, getImageUrl, getMemories, getMemoryImageUrl, deleteMemory, hideMemory, toggleFavorite, togglePin } from "../services/api";
 import PageTransition from "../components/PageTransition";
@@ -195,6 +196,7 @@ function MemoryTimeline() {
   const [loading, setLoading] = useState(false);
   const [pinningMemoryIds, setPinningMemoryIds] = useState([]);
   const [previewMemory, setPreviewMemory] = useState(null);
+  const [albumMemoryId, setAlbumMemoryId] = useState(null);
   const [showReminderPanel, setShowReminderPanel] = useState(false);
   const [reminderPage, setReminderPage] = useState(0);
   const [showSearch, setShowSearch] = useState(false);
@@ -1729,6 +1731,14 @@ function MemoryTimeline() {
 
       <div className="timeline-container">
 
+        {albumMemoryId && (
+          <MemoryAlbumsDialog memoryId={albumMemoryId} onClose={()=>setAlbumMemoryId(null)}
+            onChanged={albumIds=>{
+              setMemories(current=>current.map(memory=>memory._id === albumMemoryId ? {...memory, albumIds} : memory));
+              setPreviewMemory(current=>current?._id === albumMemoryId ? {...current, albumIds} : current);
+            }} />
+        )}
+
         {message && (
           <div className="toast">
             {message}
@@ -1938,6 +1948,8 @@ function MemoryTimeline() {
           >
             ➕
           </button>
+          <button type="button" className="timeline-action-btn" title="Albums" aria-label="Albums"
+            onClick={()=>navigate("/albums")}>📁</button>
           <button
             type="button"
             className="timeline-action-btn"
@@ -2424,6 +2436,8 @@ function MemoryTimeline() {
               >
                 <span aria-hidden="true">✎</span>
               </button>
+              <button type="button" title="Add to albums" aria-label="Add to albums"
+                onClick={()=>setAlbumMemoryId(previewMemory._id)}><span aria-hidden="true">📁</span></button>
               <button
                 type="button"
                 title={previewMemory.pinned ? "Unpin memory" : "Pin memory"}

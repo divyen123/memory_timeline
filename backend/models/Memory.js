@@ -44,6 +44,12 @@ const memorySchema = new mongoose.Schema({
     default: []
   },
 
+  albumIds:{
+    type:[mongoose.Schema.Types.ObjectId],
+    ref:"Album",
+    default:[]
+  },
+
   category: {
     type: String,
     default: "Personal"
@@ -102,6 +108,7 @@ memorySchema.index({userId:1, date:-1});
 memorySchema.index({userId:1, deletedAt:1, hiddenAt:1, pinned:-1, date:-1, _id:-1});
 memorySchema.index({userId:1, deletedAt:1, hiddenAt:1, pinned:-1, date:1, _id:1});
 memorySchema.index({userId:1, category:1, date:-1});
+memorySchema.index({userId:1, albumIds:1, deletedAt:1, hiddenAt:1, date:-1});
 memorySchema.index({userId:1, favorite:1, date:-1});
 memorySchema.index({userId:1, deletedAt:1, trashExpiresAt:1});
 memorySchema.index({userId:1, hiddenAt:1, date:-1});

@@ -6,6 +6,7 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const sanitizeHtml = require("sanitize-html");
 const Memory = require("../models/Memory");
+const Album = require("../models/Album");
 const ShareLink = require("../models/ShareLink");
 const Session = require("../models/Session");
 const User = require("../models/User");
@@ -390,6 +391,8 @@ const withSignedImages = async (memory) => {
     thumbnails
   };
 };
+
+exports.withSignedImages = withSignedImages;
 
 const getMemoryImageList = (memory, kind = "images") => {
   if(kind === "thumbnails"){
@@ -963,6 +966,7 @@ exports.deleteAccount = async (req,res)=>{
     await Promise.all(memories.map(deleteStoredImages));
     await Promise.all([
       Memory.deleteMany({userId}),
+      Album.deleteMany({userId}),
       ShareLink.deleteMany({userId}),
       Session.deleteMany({userId}),
       deletePushRecordsForUser(userId),

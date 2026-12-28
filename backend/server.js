@@ -12,6 +12,7 @@ const { rateLimit: expressRateLimit } = require("express-rate-limit");
 const bcrypt = require("bcryptjs");
 
 const memoryRoutes = require("./routes/memoryRoutes");
+const albumRoutes = require("./routes/albumRoutes");
 const pushRoutes = require("./routes/pushRoutes");
 const User = require("./models/User");
 const Memory = require("./models/Memory");
@@ -842,6 +843,7 @@ app.put("/api/profile/settings/:profile", authMiddleware, async(req,res)=>{
 });
 
 app.use("/api/push", pushRoutes);
+app.use("/api/albums", albumRoutes);
 /* MEMORY ROUTES */
 app.use("/api", memoryRoutes);
 

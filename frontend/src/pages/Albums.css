@@ -1,0 +1,29 @@
+.albums-page{width:min(1200px, 92vw); margin:36px auto 80px; color:inherit}
+.albums-header{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:24px}
+.albums-header h1,.albums-header p,.album-tile h2{margin:8px 0}
+.albums-page a{color:inherit}
+.albums-grid,.album-cover-options{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:18px; margin:18px 0}
+.album-tile{border:1px solid rgba(150,150,170,.35); border-radius:18px; overflow:hidden; background:rgba(130,130,155,.12); padding-bottom:12px}
+.album-tile a{display:block; text-decoration:none}
+.album-tile h2,.album-tile a > span,.album-tile-actions{margin-left:14px; margin-right:14px}
+.album-tile h2{font-size:1.15rem; overflow-wrap:anywhere}
+.album-cover{aspect-ratio:4/3; overflow:hidden; background:rgba(120,120,150,.2)}
+.album-cover img,.album-cover-placeholder{width:100%; height:100%; object-fit:cover; display:block}
+.album-cover-placeholder{display:grid; place-items:center; font-size:2rem; opacity:.65}
+.album-tile-actions,.album-inline-form{display:flex; gap:8px; align-items:end; flex-wrap:wrap; margin-top:12px}
+.album-tile-actions button,.albums-header button,.album-dialog button,.albums-page > button{cursor:pointer; border:1px solid rgba(150,150,170,.45); border-radius:10px; padding:8px 12px; background:rgba(130,130,155,.2); color:inherit}
+.album-dialog{position:fixed; inset:0; margin:auto; width:min(520px,92vw); max-height:82vh; padding:0; color:inherit; background:var(--album-dialog-bg,#29243e); border:1px solid rgba(180,180,200,.4); border-radius:18px; overflow:auto}
+body.light .album-dialog{--album-dialog-bg:#f5f3fa; color:#242038}
+.album-dialog::backdrop{background:rgba(0,0,0,.55)}
+.album-dialog-content{padding:20px}
+.album-dialog header{display:flex; align-items:center; justify-content:space-between; gap:12px}
+.album-dialog h2{margin:0}
+.album-dialog-list{display:grid; gap:8px; max-height:44vh; overflow:auto; margin:12px 0}
+.album-choice,.album-memory-choice{display:flex; align-items:center; gap:10px; padding:8px; border-radius:10px; background:rgba(130,130,155,.14)}
+.album-memory-choice > span:not(.album-cover-placeholder){flex:1}
+.album-memory-choice img,.album-memory-choice .album-cover-placeholder{width:52px; height:42px; object-fit:cover; border-radius:6px}
+.album-dialog input:not([type=checkbox]){min-width:0; border:1px solid rgba(150,150,170,.5); border-radius:8px; padding:9px; color:inherit; background:transparent}
+.album-inline-form label{display:grid; gap:6px; flex:1}
+.album-cover-options{grid-template-columns:repeat(auto-fill,minmax(95px,1fr)); gap:10px}
+.album-cover-options button{padding:0; overflow:hidden; aspect-ratio:4/3}
+.album-cover-options img{width:100%; height:100%; object-fit:cover}

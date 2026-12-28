@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { MemoryAlbumsDialog } from "../components/AlbumDialog";
 import { createMemoryShare, deleteMemory, getMemory, getMemoryImageUrl, toggleFavorite, togglePin } from "../services/api";
 import PageTransition from "../components/PageTransition";
 import SmartImage from "../components/SmartImage";
@@ -10,6 +11,9 @@ import { shareUrl } from "../share";
 function MemoryDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = /^\/albums\/[a-f0-9]{24}$/i.test(location.state?.returnTo || "") ? location.state.returnTo : "/timeline";
+  const [showAlbums, setShowAlbums] = useState(false);
   const [memory,setMemory] = useState(null);
   const [message,setMessage] = useState("");
   const [pinning,setPinning] = useState(false);
@@ -35,15 +39,13 @@ function MemoryDetails() {
   },[id]);
 
   useEffect(()=>{
-    if(backGuardRef.current){
-      return;
+    if(!backGuardRef.current){
+      backGuardRef.current = true;
+      window.history.pushState({memoryDetailsBackGuard:true}, "", window.location.href);
     }
 
-    backGuardRef.current = true;
-    window.history.pushState({memoryDetailsBackGuard:true}, "", window.location.href);
-
     const handleBrowserBack = () => {
-      navigate("/timeline", {replace:true});
+      navigate(returnTo, {replace:true});
     };
 
     window.addEventListener("popstate", handleBrowserBack);
@@ -51,7 +53,7 @@ function MemoryDetails() {
     return () => {
       window.removeEventListener("popstate", handleBrowserBack);
     };
-  },[navigate]);
+  },[navigate, returnTo]);
 
   const handleFavorite = async () => {
     const res = await toggleFavorite(id);
@@ -187,7 +189,7 @@ function MemoryDetails() {
   };
 
   const goBackToTimeline = () => {
-    navigate("/timeline", {replace:true});
+    navigate(returnTo, {replace:true});
   };
 
   return (
@@ -202,7 +204,7 @@ function MemoryDetails() {
           <button
             type="button"
             className="details-back-btn"
-            aria-label="Back to all memories"
+            aria-label={returnTo === "/timeline" ? "Back to all memories" : "Back to album"}
             onClick={goBackToTimeline}
           >
             &#8592;
@@ -284,6 +286,7 @@ function MemoryDetails() {
           )}
 
           <div className="details-actions">
+            <button onClick={()=>setShowAlbums(true)}>Add to albums</button>
             <button onClick={()=>navigate("/add", {state:memory})}>
               Edit
             </button>
@@ -294,12 +297,14 @@ function MemoryDetails() {
               Share
             </button>
             <button className="timeline-btn" onClick={goBackToTimeline}>
-              Back to Timeline
+              {returnTo === "/timeline" ? "Back to Timeline" : "Back to album"}
             </button>
           </div>
         </div>
       </div>
     </PageTransition>
+
+    {showAlbums && <MemoryAlbumsDialog memoryId={id} onClose={()=>setShowAlbums(false)} />}
 
     {carouselIndex !== null && (
       <div

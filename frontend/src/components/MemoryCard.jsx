@@ -2,25 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import PinIcon from "./PinIcon";
-import { getMemoryImageUrl } from "../services/api";
+import { getMemoryImageList, getMemoryImageUrl } from "../services/api";
 import SmartImage from "./SmartImage";
 import {
   memorySharedLayoutTransition,
   timelineItemPresenceVariants
 } from "./memoryTransition/transitions";
-
-const toMemoryMediaList = (value) => {
-  if(Array.isArray(value)){
-    return value.filter((item)=>typeof item === "string" && item);
-  }
-
-  return typeof value === "string" && value ? [value] : [];
-};
-
-const getMemoryImageList = (memory) => {
-  const images = toMemoryMediaList(memory?.images);
-  return images.length ? images : toMemoryMediaList(memory?.image);
-};
 
 function MemoryCard({
   memory,
@@ -30,6 +17,7 @@ function MemoryCard({
   onUnhide,
   onPreview,
   onPin,
+  menu,
   hiddenMode = false,
   selectionMode = false,
   selected = false,
@@ -71,7 +59,7 @@ function MemoryCard({
 
   }, []);
 
-  const handleDetails = () => {
+  const handleDetails = (event) => {
     if(hiddenMode){
       onPreview?.(memory, cardRef.current);
       return;
@@ -83,7 +71,7 @@ function MemoryCard({
     }
 
     if(onPreview){
-      onPreview(memory, cardRef.current);
+      onPreview(memory, menu ? event.currentTarget : cardRef.current);
       return;
     }
 
@@ -118,7 +106,7 @@ function MemoryCard({
     <motion.div
       ref={cardRef}
       className={`timeline-item hidden ${isVisible ? "show" : ""} ${index % 2 === 0 ? "left" : "right"} ${selectionMode ? "selection-mode" : ""} ${selected ? "selected-memory" : ""} ${hiddenMode ? "hidden-memory-item" : ""} ${isTransitionSource ? "shared-transition-source" : ""}`}
-      onClick={handleDetails}
+      onClick={menu ? undefined : handleDetails}
       animate={isTransitionDimmed ? "dimmed" : "visible"}
       variants={timelineItemPresenceVariants}
       initial={false}
@@ -144,6 +132,16 @@ function MemoryCard({
 
         <motion.div
           className={`memory-photo-wrap collage-${Math.min(displayImages.length || 1, 4)}`}
+          {...(menu && {
+            role:"button", tabIndex:0, "aria-label":`Open ${memory.title}`, onClick:handleDetails,
+            onContextMenu:menu.onContextMenu,
+            onKeyDown:event=>{
+              if(event.key === "Enter" || event.key === " "){
+                event.preventDefault();
+                handleDetails(event);
+              }else{ menu.onKeyDown(event); }
+            }
+          })}
           layoutId={prefersReducedMotion ? undefined : `memory-image-${memory._id}`}
           transition={memorySharedLayoutTransition}
         >
@@ -164,7 +162,7 @@ function MemoryCard({
             </div>
           )}
 
-          <div className={`memory-actions ${hiddenMode ? "hidden-memory-actions" : ""}`}>
+          {!menu && <div className={`memory-actions ${hiddenMode ? "hidden-memory-actions" : ""}`}>
             {hiddenMode ? (
               <>
                 <button
@@ -223,7 +221,7 @@ function MemoryCard({
                 </button>
               </>
             )}
-          </div>
+          </div>}
 
           <small className="memory-date-badge">{formattedDate}</small>
 
@@ -236,6 +234,7 @@ function MemoryCard({
             </motion.h3>
           </div>
         </motion.div>
+        {menu?.button}
 
       </div>
 

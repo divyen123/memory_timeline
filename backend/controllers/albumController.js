@@ -27,6 +27,10 @@ const findAlbum = (userId, id) => validId(id) ? Album.findOne({_id:id, userId}) 
 const imageCount = (memory) => memory?.images?.length || (memory?.image ? 1 : 0);
 const belongsTo = (memory, id) => memory?.albumIds?.some((albumId)=>String(albumId) === String(id));
 const coverFields = "title image images thumbnails albumIds date createdAt";
+const hasPhoto = () => [
+  {"images.0":mongoose.trusted({$gt:""})},
+  {image:mongoose.trusted({$gt:""})}
+];
 
 // Legacy memories have only "image". On newer ones it mirrors the first photo.
 const photoTotal = {
@@ -66,7 +70,7 @@ async function summarizeAlbums(userId, albums) {
     if(photos && (!belongsTo(cover, album._id) || !imageCount(cover) || index >= imageCount(cover))){
       cover = await Memory.findOne(active(userId, {
         albumIds:album._id,
-        $or:[{"images.0":mongoose.trusted({$gt:""})}, {image:mongoose.trusted({$gt:""})}]
+        $or:hasPhoto()
       })).select(coverFields).sort({date:-1, _id:-1}).lean();
       index = 0;
     }
@@ -84,7 +88,7 @@ exports.list = async (req,res)=>{
     const userId = req.user.userId;
     const choicesOnly = req.query.view === "choices";
     const [albums, total] = await Promise.all([
-      Album.find({userId}).select(choicesOnly ? "name" : "")
+      Album.find({userId}).select(choicesOnly ? "name color defaultColor" : "")
         .sort({createdAt:-1, _id:-1}).skip((page-1)*limit).limit(limit).lean(),
       Album.countDocuments({userId})
     ]);
@@ -171,6 +175,35 @@ exports.memories = async (req,res)=>{
       Memory.countDocuments(query)
     ]);
     res.json({memories:await Promise.all(items.map(withSignedImages)), page, hasMore:page*limit < total});
+  }catch(error){ fail(res,error); }
+};
+
+exports.addMemories = async (req,res)=>{
+  try{
+    const userId = req.user.userId;
+    const ids = req.body?.memoryIds;
+    if(!Array.isArray(ids) || !ids.length || ids.length > 500 ||
+      !ids.every(id=>typeof id === "string" && validId(id))){
+      return res.status(400).json({message:"Choose between 1 and 500 valid memories."});
+    }
+    const album = await findAlbum(userId, req.params.id);
+    if(!album){ return res.status(404).json({message:"Album not found"}); }
+
+    const uniqueIds = [...new Set(ids.map(id=>id.toLowerCase()))];
+    const filter = active(userId, {_id:mongoose.trusted({$in:uniqueIds})});
+    const {matchedCount, modifiedCount} = await Memory.updateMany(filter, {$addToSet:{albumIds:album._id}});
+
+    // Only look up individual IDs when a selection went stale between loading and saving.
+    const members = {...filter, albumIds:album._id};
+    const memoryIds = matchedCount === uniqueIds.length ? uniqueIds : await Memory.distinct("_id", members);
+    if(!album.coverMemoryId && matchedCount){
+      const cover = await Memory.findOne({...members, $or:hasPhoto()}).select("_id").sort({date:-1, _id:-1}).lean();
+      if(cover){
+        await Album.updateOne({_id:album._id, userId, coverMemoryId:null},
+          {$set:{coverMemoryId:cover._id, coverImageIndex:0}});
+      }
+    }
+    res.json({memoryIds, addedCount:modifiedCount});
   }catch(error){ fail(res,error); }
 };
 

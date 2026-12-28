@@ -20,7 +20,7 @@ const toMemoryMediaList = (value) => {
   return typeof value === "string" && value ? [value] : [];
 };
 
-const getMemoryImageList = (memory, kind = "images") => {
+export const getMemoryImageList = (memory, kind = "images") => {
   if(kind === "thumbnails"){
     return toMemoryMediaList(memory?.thumbnails);
   }
@@ -194,6 +194,20 @@ export const getAlbum = (id)=>API.get(`/albums/${id}`);
 export const updateAlbum = (id, data)=>API.patch(`/albums/${id}`, data);
 export const deleteAlbum = (id)=>API.delete(`/albums/${id}`);
 export const getAlbumMemories = (id, params)=>API.get(`/albums/${id}/memories`, {params});
+export async function addAlbumMemories(albumId, memoryIds) {
+  const members = [];
+  let addedCount = 0;
+  // Match the API's batch limit without starting hundreds of simultaneous requests.
+  const batchSize = 500;
+  for(let start = 0; start < memoryIds.length; start += batchSize){
+    const {data} = await API.put(`/albums/${albumId}/memories`, {
+      memoryIds:memoryIds.slice(start, start + batchSize)
+    });
+    members.push(...data.memoryIds);
+    addedCount += data.addedCount;
+  }
+  return {memoryIds:members, addedCount};
+}
 export const setAlbumMemory = (albumId, memoryId, included)=>included
   ? API.put(`/albums/${albumId}/memories/${memoryId}`)
   : API.delete(`/albums/${albumId}/memories/${memoryId}`);

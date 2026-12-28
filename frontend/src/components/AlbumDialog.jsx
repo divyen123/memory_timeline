@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createAlbum, getAlbums, getMemories, getMemory, setAlbumMemory, updateAlbum } from "../services/api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { addAlbumMemories, createAlbum, getAlbums, getMemories, getMemory, setAlbumMemory, updateAlbum } from "../services/api";
 import { FolderPreview, MemoryCover } from "./AlbumArtwork";
-import { pickDefaultColor } from "./albumAppearance";
+import { defaultColor as albumDefaultColor, pickDefaultColor } from "./albumAppearance";
 import { AlbumColorField } from "./AlbumColorPicker";
 
-export function AlbumDialog({title, onClose, children, nameInput}) {
+export function AlbumDialog({title, onClose, children, nameInput, saving = false}) {
   const ref = useRef(null);
   useEffect(()=>{
     const dialog = ref.current;
@@ -14,106 +14,154 @@ export function AlbumDialog({title, onClose, children, nameInput}) {
     return ()=>dialog.close();
   }, [nameInput]);
   return (
-    <dialog ref={ref} className="album-dialog" aria-label={title} onCancel={onClose}
-      onClick={(event)=>{ if(event.target === event.currentTarget){ onClose(); } }}>
+    <dialog ref={ref} className="album-dialog" aria-label={title}
+      onCancel={event=>{ event.preventDefault(); if(!saving){ onClose(); } }}
+      onClick={(event)=>{ if(!saving && event.target === event.currentTarget){ onClose(); } }}>
       <div className="album-dialog-content">
-        <header><h2>{title}</h2><button className="album-dialog-close" type="button" onClick={onClose} aria-label="Close dialog">×</button></header>
+        <header><h2>{title}</h2><button className="album-dialog-close" type="button" disabled={saving} onClick={onClose} aria-label="Close dialog">×</button></header>
         {children}
       </div>
     </dialog>
   );
 }
 
-export function MemoryAlbumsDialog({memoryId, onClose, onChanged}) {
+export function MemoryAlbumsDialog({memoryId, selection, onClose, onChanged, onAdded}) {
+  const bulk = Boolean(selection);
   const [albums, setAlbums] = useState([]);
   const [included, setIncluded] = useState([]);
-  const [page, setPage] = useState(1);
+  const [target, setTarget] = useState(null);
+  const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [busy, setBusy] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const busy = loading || saving;
   const [name, setName] = useState("");
   const [color, setColor] = useState(null);
   const [defaultColor, setDefaultColor] = useState(pickDefaultColor);
-  const [cover, setCover] = useState(null);
-  const imageCount = cover?.images?.length || (cover?.image ? 1 : 0);
+  const [singleMemory, setSingleMemory] = useState(null);
+  const creating = !bulk || target === "new" || !albums.length;
+  const preview = useMemo(()=>{
+    let imageCount = 0;
+    let cover = null;
+    for(const memory of selection?.values() ?? [singleMemory]){
+      const count = memory?.images?.length || (memory?.image ? 1 : 0);
+      imageCount += count;
+      if(count && (!cover || memory.date > cover.date)){ cover = memory; }
+    }
+    return {imageCount, cover};
+  }, [selection, singleMemory]);
   const [error, setError] = useState("");
-  const load = useCallback(async (nextPage, replace)=>{
-    setBusy(true);
+  const version = useRef(0);
+  const load = useCallback(async nextPage=>{
+    const request = ++version.current;
+    setLoading(true);
+    setError("");
     try{
-      const {data} = await getAlbums({page:nextPage, limit:24, view:"choices"});
-      setAlbums(current=>replace ? data.albums : [
+      const [{data}, memory] = await Promise.all([
+        getAlbums({page:nextPage, limit:24, view:"choices"}),
+        memoryId && nextPage === 1 ? getMemory(memoryId) : null
+      ]);
+      if(request !== version.current){ return; }
+      if(memory){
+        setSingleMemory(memory.data);
+        setIncluded(memory.data.albumIds || []);
+      }
+      setAlbums(current=>nextPage === 1 ? data.albums : [
         ...current, ...data.albums.filter(album=>!current.some(item=>item._id === album._id))
       ]);
       setPage(nextPage);
       setHasMore(data.hasMore);
-    }catch(err){ setError(err.response?.data?.message || "Unable to load albums"); }
-    finally{ setBusy(false); }
-  }, []);
-  useEffect(()=>{
-    let active = true;
-    Promise.all([getMemory(memoryId), getAlbums({page:1, limit:24, view:"choices"})]).then(([memory, list])=>{
-      if(!active){ return; }
-      setCover(memory.data);
-      setIncluded(memory.data.albumIds || []);
-      setAlbums(list.data.albums);
-      setHasMore(list.data.hasMore);
-    }).catch((err)=>{ if(active){ setError(err.response?.data?.message || "Unable to load albums"); } })
-      .finally(()=>{ if(active){ setBusy(false); } });
-    return ()=>{ active = false; };
+    }catch(err){
+      if(request === version.current){ setError(err.response?.data?.message || "Unable to load albums"); }
+    }finally{ if(request === version.current){ setLoading(false); } }
   }, [memoryId]);
+  useEffect(()=>{
+    const requests = version;
+    load(1);
+    return ()=>{ requests.current++; };
+  }, [load]);
 
-  const toggle = async (id, add)=>{
-    setBusy(true);
+  const save = async (album, add = true)=>{
+    if(busy){ return; }
+    setSaving(true);
     setError("");
     try{
-      const {data} = await setAlbumMemory(id, memoryId, add);
-      setIncluded(data.albumIds || []);
-      onChanged?.(data.albumIds || []);
-    }catch(err){ setError(err.response?.data?.message || "Unable to update album"); }
-    finally{ setBusy(false); }
+      if(!album){
+        const {data} = await createAlbum(name.trim(), color, defaultColor);
+        album = data.album;
+        // If assignment fails, retry against the new album without creating it twice.
+        setAlbums(current=>[data.album, ...current]);
+        setTarget(album._id);
+        setName("");
+        setColor(null);
+        setDefaultColor(pickDefaultColor);
+      }
+      if(bulk){
+        const result = await addAlbumMemories(album._id, [...selection.keys()]);
+        onAdded(album, result);
+      }else{
+        const {data} = await setAlbumMemory(album._id, memoryId, add);
+        setIncluded(data.albumIds || []);
+        onChanged?.(data.albumIds || []);
+      }
+    }catch(err){
+      setError(err.response?.data?.message || (album ? "Unable to update the album. Please retry." : "Unable to create album."));
+    }finally{ setSaving(false); }
   };
-  const create = async (event)=>{
-    event.preventDefault();
-    if(!name.trim()){ return; }
-    setBusy(true);
-    setError("");
-    try{
-      const {data} = await createAlbum(name.trim(), color, defaultColor);
-      setAlbums(current=>[data.album, ...current]);
-      setName("");
-      setColor(null);
-      setDefaultColor(pickDefaultColor);
-      const result = await setAlbumMemory(data.album._id, memoryId, true);
-      setIncluded(result.data.albumIds || []);
-      onChanged?.(result.data.albumIds || []);
-    }catch(err){ setError(err.response?.data?.message || "Unable to create or add to album"); }
-    finally{ setBusy(false); }
-  };
+  const destination = albums.find(album=>album._id === target);
+  const canSubmit = !busy && page > 0 && (creating ? name.trim() : destination);
   return (
-    <AlbumDialog title="Add to albums" onClose={onClose}>
-      <p>Choose any albums for this memory.</p>
+    <AlbumDialog title={bulk ? "Add to album" : "Add to albums"} onClose={onClose} saving={saving}>
+      <p>{bulk
+        ? `${selection.size} ${selection.size === 1 ? "memory" : "memories"} selected. Existing entries will be skipped.`
+        : "Choose any albums for this memory."}</p>
       {error && <p role="alert">{error}</p>}
-      <div className="album-dialog-list">
+      {loading && <p role="status">Loading albums…</p>}
+      {!loading && !page && <button type="button" onClick={()=>load(1)}>Retry</button>}
+      {albums.length > 0 && <div className="album-dialog-list">
         {albums.map(album=>(
           <label className="album-choice" key={album._id}>
-            <input type="checkbox" checked={included.includes(album._id)} disabled={busy}
-              onChange={event=>toggle(album._id, event.target.checked)} />
+            {bulk ? (
+              <input type="radio" name="destination" checked={target === album._id} disabled={busy}
+                onChange={()=>setTarget(album._id)} />
+            ) : (
+              <input type="checkbox" checked={included.includes(album._id)} disabled={busy}
+                onChange={event=>save(album, event.target.checked)} />
+            )}
+            <svg width="22" height="20" viewBox="0 0 22 20" fill={album.color ?? albumDefaultColor(album)} aria-hidden="true">
+              <path d="M1 4a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z"/>
+              <path d="M1 7h20v9a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z" fill="white" opacity=".18"/>
+            </svg>
             <span>{album.name}</span>
           </label>
         ))}
-      </div>
-      {hasMore && <button type="button" disabled={busy} onClick={()=>load(page+1, false)}>Load more albums</button>}
-      <form className="album-inline-form" onSubmit={create}>
-        <div className="album-quick-preview">
-          <FolderPreview compact album={{name, imageCount, cover:imageCount ? cover : null}} color={color ?? defaultColor} />
-          <input aria-label="New album name" placeholder="New album name" maxLength={80}
-            value={name} onChange={event=>setName(event.target.value)} />
-        </div>
-        <AlbumColorField compact color={color} onChange={setColor} busy={busy} />
+      </div>}
+      {hasMore && <button type="button" disabled={busy} onClick={()=>load(page+1)}>Load more albums</button>}
+      {bulk && albums.length > 0 && (
+        <label className="album-choice">
+          <input type="radio" name="destination" checked={creating} disabled={busy} onChange={()=>setTarget("new")} />
+          <span>Create a new album</span>
+        </label>
+      )}
+      {page > 0 && <form className="album-inline-form" onSubmit={event=>{
+        event.preventDefault();
+        if(canSubmit){ save(creating ? null : destination); }
+      }}>
+        {creating && <>
+          <div className="album-quick-preview">
+            <FolderPreview compact album={{name, ...preview}} color={color ?? defaultColor} />
+            <input aria-label="New album name" placeholder="New album name" maxLength={80} disabled={busy}
+              value={name} onChange={event=>setName(event.target.value)} />
+          </div>
+          <AlbumColorField compact color={color} onChange={setColor} busy={busy} />
+        </>}
         <div className="album-dialog-actions">
-          <button type="button" onClick={onClose}>Done</button>
-          <button className="album-save-button" disabled={busy || !name.trim()}>Create and add</button>
+          <button type="button" disabled={saving} onClick={onClose}>{bulk ? "Cancel" : "Done"}</button>
+          <button className="album-save-button" disabled={!canSubmit}>
+            {saving ? "Saving…" : creating ? "Create and add" : "Add to album"}
+          </button>
         </div>
-      </form>
+      </form>}
     </AlbumDialog>
   );
 }

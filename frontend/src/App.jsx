@@ -98,7 +98,8 @@ function App(){
   const isPublicSharePage = location.pathname.startsWith("/share/");
   const isHiddenImagesPage = location.pathname === "/hide-image";
   const showTopButtons = !isAuthPage && !isPublicSharePage && !isHiddenImagesPage;
-  const showSharedReminder = !isAuthPage && !isPublicSharePage && !isHiddenImagesPage && !["/timeline", "/about"].includes(location.pathname);
+  const isAlbumsPage = location.pathname === "/albums" || location.pathname.startsWith("/albums/");
+  const showSharedReminder = showTopButtons && !isAlbumsPage && !["/timeline", "/about"].includes(location.pathname);
   const sparkColor = darkMode ? "#fff7fb" : (settings.buttonBackgroundColor || "#ff4b7d");
 
   useEffect(()=>{

@@ -123,6 +123,7 @@ function AddMemory() {
   const location = useLocation();
 
   const editingMemory = location.state || null;
+  const returnTo = /^\/albums\/[a-f0-9]{24}$/i.test(editingMemory?.returnTo || "") ? editingMemory.returnTo : "/timeline";
   const isEditing = Boolean(editingMemory);
   const editorRef = useRef(null);
   const selectionRef = useRef(null);
@@ -351,7 +352,8 @@ function AddMemory() {
         setSubmitStage("success");
 
         setTimeout(()=>{
-          navigate("/timeline", {
+          navigate(returnTo, {
+            replace:true,
             state: editingMemory.returnToPreview ? {previewMemory:updatedMemory} : null
           });
         }, prefersReducedMotion ? 450 : 1300);
@@ -560,9 +562,9 @@ function AddMemory() {
         <button
           type="button"
           className="timeline-btn"
-          onClick={()=>navigate("/timeline")}
+          onClick={()=>navigate(returnTo, {replace:true})}
         >
-          Back to Memory Timeline
+          {returnTo === "/timeline" ? "Back to Memory Timeline" : "Back to album"}
         </button>
 
       </form>

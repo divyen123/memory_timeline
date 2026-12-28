@@ -113,6 +113,60 @@ test("adding a memory uses a set and selects an initial cover", async(t)=>{
   assert.deepEqual(res.body.albumIds, [albumId]);
 });
 
+const addBatch = async memoryIds=>{
+  const res = response();
+  await albums.addMemories({user:{userId}, params:{id:albumId}, body:{memoryIds}}, res);
+  return res;
+};
+
+test("batch add deduplicates, scopes the update to active memories and keeps existing memberships", async(t)=>{
+  const otherId = "abcdef1234567890abcdef12";
+  const find = t.mock.method(Album, "findOne", async()=>({_id:albumId, coverMemoryId:memoryId}));
+  const update = t.mock.method(Memory, "updateMany", async()=>({matchedCount:2, modifiedCount:1}));
+  const changeCover = t.mock.method(Album, "updateOne", async()=>({}));
+  const res = await addBatch([memoryId, otherId, memoryId, otherId.toUpperCase()]);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body, {memoryIds:[memoryId, otherId], addedCount:1});
+  assert.deepEqual(find.mock.calls[0].arguments[0], {_id:albumId, userId});
+  assert.equal(update.mock.callCount(), 1);
+  const [filter, changes] = update.mock.calls[0].arguments;
+  mongoose.sanitizeFilter(filter);
+  assert.deepEqual(filter._id.$in, [memoryId, otherId]);
+  assert.equal(filter.userId, userId);
+  assert.equal(filter.deletedAt, null);
+  assert.equal(filter.hiddenAt, null);
+  assert.deepEqual(changes, {$addToSet:{albumIds:albumId}});
+  assert.equal(changeCover.mock.callCount(), 0);
+});
+
+test("batch add skips unavailable memories and sets a cover only when empty", async(t)=>{
+  t.mock.method(Album, "findOne", async()=>({_id:albumId}));
+  t.mock.method(Memory, "updateMany", async()=>({matchedCount:1, modifiedCount:1}));
+  const distinct = t.mock.method(Memory, "distinct", async()=>[memoryId]);
+  const cover = t.mock.method(Memory, "findOne", ()=>({
+    select:()=>({sort:()=>({lean:async()=>({_id:memoryId})})})
+  }));
+  const update = t.mock.method(Album, "updateOne", async()=>({}));
+  const res = await addBatch([memoryId, "444444444444444444444444"]);
+  assert.deepEqual(res.body, {memoryIds:[memoryId], addedCount:1});
+  assert.equal(distinct.mock.calls[0].arguments[1].userId, userId);
+  assert.equal(cover.mock.calls[0].arguments[0].albumIds, albumId);
+  assert.deepEqual(update.mock.calls[0].arguments, [
+    {_id:albumId, userId, coverMemoryId:null}, {$set:{coverMemoryId:memoryId, coverImageIndex:0}}
+  ]);
+});
+
+test("batch add rejects invalid selections and inaccessible albums before writing", async(t)=>{
+  const find = t.mock.method(Album, "findOne", async()=>null);
+  const update = t.mock.method(Memory, "updateMany", async()=>({}));
+  for(const ids of [null, [], memoryId, [memoryId, "bad"], [{$ne:null}], Array(501).fill(memoryId)]){
+    assert.equal((await addBatch(ids)).statusCode, 400);
+  }
+  assert.equal(find.mock.callCount(), 0);
+  assert.equal((await addBatch([memoryId])).statusCode, 404);
+  assert.equal(update.mock.callCount(), 0);
+});
+
 test("deleting an album removes assignments and preserves memories", async(t)=>{
   const deleteOne = t.mock.fn(async()=>({}));
   t.mock.method(Album, "findOne", async()=>({_id:albumId, deleteOne}));

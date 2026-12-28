@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createAlbum, getAlbums, getMemories, getMemory, getMemoryImageUrl, setAlbumMemory, updateAlbum } from "../services/api";
-import SmartImage from "./SmartImage";
+import { createAlbum, getAlbums, getMemories, getMemory, setAlbumMemory, updateAlbum } from "../services/api";
+import { FolderPreview, MemoryCover } from "./AlbumArtwork";
+import { pickDefaultColor } from "./albumAppearance";
+import { NewAlbumColorField } from "./AlbumColorPicker";
 
-export function AlbumDialog({title, onClose, children}) {
+export function AlbumDialog({title, onClose, children, nameInput}) {
   const ref = useRef(null);
   useEffect(()=>{
     const dialog = ref.current;
     dialog.showModal();
+    nameInput?.current?.focus();
+    nameInput?.current?.select();
     return ()=>dialog.close();
-  }, []);
+  }, [nameInput]);
   return (
     <dialog ref={ref} className="album-dialog" aria-label={title} onCancel={onClose}
       onClick={(event)=>{ if(event.target === event.currentTarget){ onClose(); } }}>
       <div className="album-dialog-content">
-        <header><h2>{title}</h2><button type="button" onClick={onClose} aria-label="Close dialog">×</button></header>
+        <header><h2>{title}</h2><button className="album-dialog-close" type="button" onClick={onClose} aria-label="Close dialog">×</button></header>
         {children}
       </div>
     </dialog>
@@ -27,6 +31,10 @@ export function MemoryAlbumsDialog({memoryId, onClose, onChanged}) {
   const [hasMore, setHasMore] = useState(false);
   const [busy, setBusy] = useState(true);
   const [name, setName] = useState("");
+  const [color, setColor] = useState(null);
+  const [defaultColor, setDefaultColor] = useState(pickDefaultColor);
+  const [cover, setCover] = useState(null);
+  const imageCount = cover?.images?.length || (cover?.image ? 1 : 0);
   const [error, setError] = useState("");
   const load = useCallback(async (nextPage, replace)=>{
     setBusy(true);
@@ -44,6 +52,7 @@ export function MemoryAlbumsDialog({memoryId, onClose, onChanged}) {
     let active = true;
     Promise.all([getMemory(memoryId), getAlbums({page:1, limit:24, view:"choices"})]).then(([memory, list])=>{
       if(!active){ return; }
+      setCover(memory.data);
       setIncluded(memory.data.albumIds || []);
       setAlbums(list.data.albums);
       setHasMore(list.data.hasMore);
@@ -68,9 +77,11 @@ export function MemoryAlbumsDialog({memoryId, onClose, onChanged}) {
     setBusy(true);
     setError("");
     try{
-      const {data} = await createAlbum(name.trim());
+      const {data} = await createAlbum(name.trim(), color, defaultColor);
       setAlbums(current=>[data.album, ...current]);
       setName("");
+      setColor(null);
+      setDefaultColor(pickDefaultColor);
       const result = await setAlbumMemory(data.album._id, memoryId, true);
       setIncluded(result.data.albumIds || []);
       onChanged?.(result.data.albumIds || []);
@@ -92,11 +103,17 @@ export function MemoryAlbumsDialog({memoryId, onClose, onChanged}) {
       </div>
       {hasMore && <button type="button" disabled={busy} onClick={()=>load(page+1, false)}>Load more albums</button>}
       <form className="album-inline-form" onSubmit={create}>
-        <input aria-label="New album name" placeholder="New album name" maxLength={80}
-          value={name} onChange={event=>setName(event.target.value)} />
-        <button disabled={busy || !name.trim()}>Create and add</button>
+        <div className="album-quick-preview">
+          <FolderPreview compact album={{name, imageCount, cover:imageCount ? cover : null}} color={color ?? defaultColor} />
+          <input aria-label="New album name" placeholder="New album name" maxLength={80}
+            value={name} onChange={event=>setName(event.target.value)} />
+        </div>
+        <NewAlbumColorField compact color={color} onChange={setColor} busy={busy} />
+        <div className="album-dialog-actions">
+          <button type="button" onClick={onClose}>Done</button>
+          <button className="album-save-button" disabled={busy || !name.trim()}>Create and add</button>
+        </div>
       </form>
-      <button type="button" onClick={onClose}>Done</button>
     </AlbumDialog>
   );
 }
@@ -164,11 +181,6 @@ export function AlbumMemoriesDialog({albumId, onClose, onAdded}) {
       <button type="button" onClick={onClose}>Done</button>
     </AlbumDialog>
   );
-}
-
-export function MemoryCover({memory, index = 0}) {
-  const src = memory && getMemoryImageUrl(memory, "cards", index);
-  return src ? <SmartImage src={src} alt="" detectFaces={false} /> : <span className="album-cover-placeholder" aria-hidden="true">▧</span>;
 }
 
 export function AlbumCoverDialog({albumId, memory, onClose, onUpdated}) {

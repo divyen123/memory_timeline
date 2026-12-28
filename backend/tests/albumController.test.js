@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const mongoose = require("mongoose");
 const Album = require("../models/Album");
 const Memory = require("../models/Memory");
 const albums = require("../controllers/albumController");
@@ -20,6 +21,83 @@ test("creating an album trims its name and starts empty", async(t)=>{
   assert.equal(res.statusCode, 201);
   assert.equal(res.body.album.name, "Family");
   assert.equal(res.body.album.count, 0);
+  assert.equal(res.body.album.imageCount, 0);
+  assert.equal(res.body.album.color, null);
+  assert.equal(res.body.album.defaultColor, null);
+});
+
+test("creating an album stores the chosen color or leaves the default in place", async(t)=>{
+  const create = t.mock.method(Album, "create", async data=>({_id:albumId, ...data}));
+  for(const color of ["#F2bF5A", null]){
+    const res = response();
+    await albums.create({user:{userId}, body:{name:"Holiday", color, defaultColor:"#287476"}}, res);
+    assert.equal(res.statusCode, 201);
+    const expected = color === null ? null : "#f2bf5a";
+    assert.equal(create.mock.calls.at(-1).arguments[0].color, expected);
+    assert.equal(res.body.album.color, expected);
+    assert.equal(res.body.album.defaultColor, "#287476");
+  }
+});
+
+test("folder color is saved for the selected album, survives renaming and can be reset", async(t)=>{
+  const album = {_id:albumId, name:"Family", defaultColor:"#287476", save:t.mock.fn(async()=>{})};
+  const find = t.mock.method(Album, "findOne", async()=>album);
+  t.mock.method(Memory, "aggregate", async()=>[]);
+  const patch = async body=>{
+    const res = response();
+    await albums.update({user:{userId}, params:{id:albumId}, body}, res);
+    assert.equal(res.statusCode, 200);
+    return res.body.album;
+  };
+  const changed = await patch({color:"#45AaF0"});
+  assert.deepEqual(find.mock.calls[0].arguments[0], {_id:albumId, userId});
+  assert.equal(changed.color, "#45aaf0");
+  assert.equal(changed.name, "Family");
+  assert.equal((await patch({name:"Home"})).color, "#45aaf0");
+  const reset = await patch({color:null});
+  assert.equal(reset.color, null);
+  assert.equal(reset.defaultColor, "#287476");
+  assert.equal(album.save.mock.callCount(), 3);
+});
+
+test("rejects malformed folder colors without saving", async(t)=>{
+  const save = t.mock.fn();
+  const create = t.mock.method(Album, "create", async()=>({}));
+  t.mock.method(Album, "findOne", async()=>({_id:albumId, save}));
+  for(const color of ["#abc", "red", "#12345g", "#12345678", "", ["#abcdef"], 123]){
+    const created = response();
+    await albums.create({user:{userId}, body:{name:"Holiday", color}}, created);
+    assert.equal(created.statusCode, 400);
+    const invalidDefault = response();
+    await albums.create({user:{userId}, body:{name:"Holiday", defaultColor:color}}, invalidDefault);
+    assert.equal(invalidDefault.statusCode, 400);
+    const res = response();
+    await albums.update({user:{userId}, params:{id:albumId}, body:{color}}, res);
+    assert.equal(res.statusCode, 400);
+  }
+  assert.equal(create.mock.callCount(), 0);
+  assert.equal(save.mock.callCount(), 0);
+});
+
+test("album summaries keep photo totals separate from memory counts and load the selected cover", async(t)=>{
+  const album = {_id:albumId, name:"Holiday", coverMemoryId:memoryId, coverImageIndex:2};
+  const cover = {_id:memoryId, albumIds:[albumId], images:["a", "b", "c"], image:"a"};
+  t.mock.method(Album, "findOne", async()=>album);
+  const aggregate = t.mock.method(Memory, "aggregate", async()=>[{_id:albumId, count:1, imageCount:3}]);
+  const find = t.mock.method(Memory, "find", ()=>({select:()=>({lean:async()=>[cover]})}));
+  const res = response();
+  await albums.get({user:{userId}, params:{id:albumId}}, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.album.count, 1);
+  assert.equal(res.body.album.imageCount, 3);
+  assert.equal(res.body.album.cover.images[res.body.album.coverImageIndex], "c");
+  const pipeline = aggregate.mock.calls[0].arguments[0];
+  assert.deepEqual(pipeline.at(-1).$group.imageCount, {$sum:"$photos"});
+  const filter = mongoose.sanitizeFilter(find.mock.calls[0].arguments[0]);
+  assert.deepEqual(filter._id.$in, [memoryId]);
+  assert.equal(filter.userId, userId);
+  assert.equal(filter.hiddenAt, null);
+  assert.equal(filter.deletedAt, null);
 });
 
 test("adding a memory uses a set and selects an initial cover", async(t)=>{

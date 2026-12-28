@@ -13,6 +13,10 @@ const nameParts = (value) => {
   const name = typeof value === "string" ? value.trim() : "";
   return name && name.length <= 80 ? {name, nameKey:name.toLocaleLowerCase("en")} : null;
 };
+const folderColor = (value = null) => {
+  if(value === null){ return null; }
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : undefined;
+};
 const fail = (res, error) => {
   if(error.code === 11000){
     return res.status(409).json({message:"An album with that name already exists"});
@@ -24,36 +28,51 @@ const imageCount = (memory) => memory?.images?.length || (memory?.image ? 1 : 0)
 const belongsTo = (memory, id) => memory?.albumIds?.some((albumId)=>String(albumId) === String(id));
 const coverFields = "title image images thumbnails albumIds date createdAt";
 
+// Legacy memories have only "image". On newer ones it mirrors the first photo.
+const photoTotal = {
+  $let:{
+    vars:{photos:{$filter:{input:{$ifNull:["$images", []]}, as:"photo", cond:{$gt:["$$photo", ""]}}}},
+    in:{$cond:[
+      {$gt:[{$size:"$$photos"}, 0]},
+      {$size:"$$photos"},
+      {$cond:[{$gt:["$image", ""]}, 1, 0]}
+    ]}
+  }
+};
+
 async function summarizeAlbums(userId, albums) {
   if(!albums.length){
     return [];
   }
   const ids = albums.map((album)=>album._id);
+  const coverIds = albums.map((album)=>album.coverMemoryId).filter(Boolean);
   const [counts, covers] = await Promise.all([
     Memory.aggregate([
       {$match:active(new mongoose.Types.ObjectId(userId), {albumIds:{$in:ids}})},
+      {$project:{albumIds:1, photos:photoTotal}},
       {$unwind:"$albumIds"},
       {$match:{albumIds:{$in:ids}}},
-      {$group:{_id:"$albumIds", count:{$sum:1}}}
+      {$group:{_id:"$albumIds", count:{$sum:1}, imageCount:{$sum:"$photos"}}}
     ]),
-    Memory.find(active(userId, {_id:{$in:albums.map((album)=>album.coverMemoryId).filter(Boolean)}}))
-      .select(coverFields).lean()
+    coverIds.length ? Memory.find(active(userId, {_id:mongoose.trusted({$in:coverIds})}))
+      .select(coverFields).lean() : []
   ]);
-  const countMap = new Map(counts.map((item)=>[String(item._id), item.count]));
+  const countMap = new Map(counts.map((item)=>[String(item._id), item]));
   const coverMap = new Map(covers.map((item)=>[String(item._id), item]));
   return Promise.all(albums.map(async(album)=>{
-    const count = countMap.get(String(album._id)) || 0;
-    let cover = count ? coverMap.get(String(album.coverMemoryId)) : null;
+    const {count = 0, imageCount:photos = 0} = countMap.get(String(album._id)) || {};
+    let cover = photos ? coverMap.get(String(album.coverMemoryId)) : null;
     let index = album.coverImageIndex || 0;
-    if(count && (!belongsTo(cover, album._id) || !imageCount(cover) || index >= imageCount(cover))){
+    if(photos && (!belongsTo(cover, album._id) || !imageCount(cover) || index >= imageCount(cover))){
       cover = await Memory.findOne(active(userId, {
         albumIds:album._id,
-        $or:[{"images.0":{$exists:true}}, {image:{$nin:[null, ""]}}]
+        $or:[{"images.0":mongoose.trusted({$gt:""})}, {image:mongoose.trusted({$gt:""})}]
       })).select(coverFields).sort({date:-1, _id:-1}).lean();
       index = 0;
     }
     return {
-      _id:album._id, name:album.name, count,
+      _id:album._id, name:album.name, color:album.color ?? null, defaultColor:album.defaultColor ?? null,
+      count, imageCount:photos,
       cover:cover ? await withSignedImages(cover) : null, coverImageIndex:index
     };
   }));
@@ -77,8 +96,16 @@ exports.create = async (req,res)=>{
   try{
     const parts = nameParts(req.body?.name);
     if(!parts){ return res.status(400).json({message:"Enter an album name of up to 80 characters"}); }
-    const album = await Album.create({userId:req.user.userId, ...parts});
-    res.status(201).json({album:{_id:album._id, name:album.name, count:0, cover:null, coverImageIndex:0}});
+    const color = folderColor(req.body.color);
+    const defaultColor = folderColor(req.body.defaultColor);
+    if(color === undefined || defaultColor === undefined){
+      return res.status(400).json({message:"Choose a valid folder color"});
+    }
+    const album = await Album.create({userId:req.user.userId, ...parts, color, defaultColor});
+    res.status(201).json({album:{
+      _id:album._id, name:album.name, color:album.color, defaultColor:album.defaultColor,
+      count:0, imageCount:0, cover:null, coverImageIndex:0
+    }});
   }catch(error){ fail(res,error); }
 };
 
@@ -100,6 +127,11 @@ exports.update = async (req,res)=>{
       const parts = nameParts(req.body.name);
       if(!parts){ return res.status(400).json({message:"Enter an album name of up to 80 characters"}); }
       Object.assign(album, parts);
+    }
+    if(req.body.color !== undefined){
+      const color = folderColor(req.body.color);
+      if(color === undefined){ return res.status(400).json({message:"Choose a valid folder color"}); }
+      album.color = color;
     }
     if(req.body.coverMemoryId !== undefined){
       const {coverMemoryId, coverImageIndex = 0} = req.body;

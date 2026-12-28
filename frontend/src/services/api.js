@@ -189,7 +189,7 @@ export const updateMemory = (id,data)=>API.put(`/memories/${id}`,data);
 export const getMemories = (params)=>API.get("/memories",{params});
 export const getMemory = (id)=>API.get(`/memories/${id}`);
 export const getAlbums = (params)=>API.get("/albums", {params});
-export const createAlbum = (name)=>API.post("/albums", {name});
+export const createAlbum = (name, color, defaultColor)=>API.post("/albums", {name, color:color ?? undefined, defaultColor});
 export const getAlbum = (id)=>API.get(`/albums/${id}`);
 export const updateAlbum = (id, data)=>API.patch(`/albums/${id}`, data);
 export const deleteAlbum = (id)=>API.delete(`/albums/${id}`);

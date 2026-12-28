@@ -1,9 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlbumCoverDialog, AlbumDialog, AlbumMemoriesDialog, MemoryCover } from "../components/AlbumDialog";
+import { AlbumCoverDialog, AlbumDialog, AlbumMemoriesDialog } from "../components/AlbumDialog";
+import { FolderPreview, MemoryCover } from "../components/AlbumArtwork";
+import { pickDefaultColor } from "../components/albumAppearance";
+import AlbumFolders, { AlbumColorDialog } from "../components/AlbumFolders";
+import { NewAlbumColorField } from "../components/AlbumColorPicker";
+import useAutoDismissMessage from "../components/useAutoDismissMessage";
 import PageTransition from "../components/PageTransition";
 import { createAlbum, deleteAlbum, getAlbum, getAlbumMemories, getAlbums, setAlbumMemory, updateAlbum } from "../services/api";
 import "./Albums.css";
+
+function albumLoadMessage(error) {
+  const response = error.response;
+  if(!response){ return "Cannot reach the server. Check your connection and retry."; }
+  if(response.status === 404 && typeof response.data !== "object"){
+    return "The Albums API is unavailable. Update or restart the backend, then retry.";
+  }
+  return response.data?.message || "Unable to load albums. Please retry.";
+}
 
 function usePages(fetchPage, field) {
   const [items, setItems] = useState([]);
@@ -22,7 +36,7 @@ function usePages(fetchPage, field) {
       setPage(nextPage);
       setHasMore(data.hasMore);
       setError("");
-    }catch(err){ if(request === version.current){ setError(err.response?.data?.message || "Unable to load albums"); } }
+    }catch(err){ if(request === version.current){ setError(albumLoadMessage(err)); } }
     finally{ if(request === version.current){ setBusy(false); } }
   }, [fetchPage, field]);
   useEffect(()=>{
@@ -30,11 +44,14 @@ function usePages(fetchPage, field) {
     load(1, true);
     return ()=>{ requests.current++; };
   }, [load]);
-  return {items, hasMore, busy, error, reload:()=>load(1, true), more:()=>load(page+1, false)};
+  return {items, setItems, hasMore, busy, error, reload:()=>load(1, true), more:()=>load(page+1, false)};
 }
 
 function AlbumNameDialog({album, onClose, onSaved}) {
+  const nameInput = useRef(null);
   const [name, setName] = useState(album?.name || "");
+  const [color, setColor] = useState(null);
+  const [defaultColor] = useState(pickDefaultColor);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const save = async (event)=>{
@@ -42,61 +59,101 @@ function AlbumNameDialog({album, onClose, onSaved}) {
     if(!name.trim()){ return; }
     setBusy(true);
     try{
-      const {data} = album ? await updateAlbum(album._id, {name:name.trim()}) : await createAlbum(name.trim());
+      const {data} = album ? await updateAlbum(album._id, {name:name.trim()}) : await createAlbum(name.trim(), color, defaultColor);
       onSaved(data.album);
       onClose();
     }catch(err){ setError(err.response?.data?.message || "Unable to save album"); }
     finally{ setBusy(false); }
   };
   return (
-    <AlbumDialog title={album ? "Rename album" : "Create album"} onClose={onClose}>
-      <form className="album-inline-form" onSubmit={save}>
-        <label>Album name<input autoFocus maxLength={80} value={name} onChange={event=>setName(event.target.value)} /></label>
-        <button disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save"}</button>
+    <AlbumDialog title={album ? "Rename album" : "Create album"} onClose={onClose} nameInput={nameInput}>
+      <form className="album-name-form" onSubmit={save}>
+        {!album && <FolderPreview album={{name, imageCount:0}} color={color ?? defaultColor} />}
+        <label>Album name<input ref={nameInput} maxLength={80} value={name} onChange={event=>setName(event.target.value)} /></label>
+        {!album && <NewAlbumColorField color={color} onChange={setColor} busy={busy} />}
+        <button className="album-save-button" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save"}</button>
       </form>
       {error && <p role="alert">{error}</p>}
     </AlbumDialog>
   );
 }
 
-function AlbumList() {
-  const fetchPage = useCallback(page=>getAlbums({page, limit:24}), []);
-  const {items, hasMore, busy, error, reload, more} = usePages(fetchPage, "albums");
-  const [editing, setEditing] = useState(null);
-  const [message, setMessage] = useState("");
-  const remove = async (album)=>{
-    if(!window.confirm(`Delete “${album.name}”? Its memories will remain on the timeline.`)){ return; }
+function AlbumDeleteDialog({album, onClose, onDeleted}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const remove = async ()=>{
+    setBusy(true);
     try{
       await deleteAlbum(album._id);
-      setMessage("Album deleted. Memories kept on the timeline.");
-      reload();
-    }catch(err){ setMessage(err.response?.data?.message || "Unable to delete album"); }
+      onDeleted();
+      onClose();
+    }catch(err){
+      setError(err.response?.data?.message || "Unable to delete album");
+      setBusy(false);
+    }
+  };
+  return (
+    <AlbumDialog title="Delete album?" onClose={onClose}>
+      <p>Delete <strong>“{album.name}”</strong>? Its memories will stay on your timeline.</p>
+      {error && <p role="alert">{error}</p>}
+      <div className="album-dialog-actions">
+        <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
+        <button type="button" className="album-delete-button" disabled={busy} onClick={remove}>
+          {busy ? "Deleting…" : "Delete"}
+        </button>
+      </div>
+    </AlbumDialog>
+  );
+}
+
+function AlbumsHeader({title, subtitle, back, action, onAction}) {
+  return (
+    <header className="albums-header">
+      <div className="albums-title-wrap">
+        <Link className="bare-page-back-btn" to={back} aria-label={back === "/timeline" ? "Back to timeline" : "Back to albums"}>←</Link>
+        <div>
+          <h1>{title}</h1>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
+      </div>
+      {action && (
+        <button className="album-primary-button" type="button" onClick={onAction}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2 8h12M8 2v12"/></svg>
+          {action}
+        </button>
+      )}
+    </header>
+  );
+}
+
+function AlbumList() {
+  const fetchPage = useCallback(page=>getAlbums({page, limit:24}), []);
+  const {items, setItems, hasMore, busy, error, reload, more} = usePages(fetchPage, "albums");
+  const [dialog, setDialog] = useState(null);
+  const [message, setMessage] = useState("");
+  useAutoDismissMessage(message, setMessage);
+  const saved = album=>{
+    if(dialog.type === "create"){ reload(); return; }
+    setItems(current=>current.map(item=>item._id === album._id ? album : item));
+  };
+  const deleted = ()=>{
+    setMessage("Album deleted. Memories kept on the timeline.");
+    reload();
   };
   return (
     <>
-      <header className="albums-header">
-        <div><Link to="/timeline">← Timeline</Link><h1>Albums</h1><p>Organize related memories into collections.</p></div>
-        <button type="button" onClick={()=>setEditing({})}>Create album</button>
-      </header>
-      {(error || message) && <p role="status">{error || message}</p>}
-      {!busy && !items.length && !error && <p>No albums yet. Create one to start collecting memories.</p>}
-      <div className="albums-grid">
-        {items.map(album=>(
-          <article className="album-tile" key={album._id}>
-            <Link to={`/albums/${album._id}`}>
-              <div className="album-cover"><MemoryCover memory={album.cover} index={album.coverImageIndex} /></div>
-              <h2>{album.name}</h2><span>{album.count} {album.count === 1 ? "memory" : "memories"}</span>
-            </Link>
-            <div className="album-tile-actions">
-              <button type="button" onClick={()=>setEditing(album)}>Rename</button>
-              <button type="button" onClick={()=>remove(album)}>Delete</button>
-            </div>
-          </article>
-        ))}
-      </div>
+      <AlbumsHeader title="Albums" back="/timeline" action="Create album" onAction={()=>setDialog({type:"create"})} />
+      {error && <div className="album-status" role="alert"><p>{error}</p><button type="button" onClick={reload}>Retry</button></div>}
+      {message && <p className="album-status" role="status">{message}</p>}
+      {!busy && !items.length && !error && <div className="album-empty"><h2>No albums yet</h2><p>Create an album to start collecting related memories.</p></div>}
+      {items.length > 0 && <AlbumFolders albums={items} onAction={setDialog} />}
       {busy && <p role="status">Loading…</p>}
       {hasMore && <button type="button" disabled={busy} onClick={more}>Load more albums</button>}
-      {editing && <AlbumNameDialog album={editing._id ? editing : null} onClose={()=>setEditing(null)} onSaved={reload} />}
+      {dialog?.type === "delete" && <AlbumDeleteDialog album={dialog.album} onClose={()=>setDialog(null)} onDeleted={deleted} />}
+      {dialog?.type === "color" && <AlbumColorDialog album={dialog.album} onClose={()=>setDialog(null)} onSaved={saved} />}
+      {(dialog?.type === "create" || dialog?.type === "rename") && (
+        <AlbumNameDialog album={dialog.album} onClose={()=>setDialog(null)} onSaved={saved} />
+      )}
     </>
   );
 }
@@ -123,14 +180,15 @@ function AlbumContents({id}) {
   const added = ()=>{ reload(); refreshAlbum(); };
   return (
     <>
-      <header className="albums-header">
-        <div><Link to="/albums">← Albums</Link><h1>{album?.name || "Album"}</h1>
-          {album && <p>{album.count} {album.count === 1 ? "memory" : "memories"}</p>}
-        </div>
-        {album && <button type="button" onClick={()=>setDialog({type:"add"})}>Add memories</button>}
-      </header>
-      {(error || message) && <p role="status">{error || message}</p>}
-      {!busy && !items.length && album && <p>This album is empty. Add memories to get started.</p>}
+      <AlbumsHeader title={album?.name || "Album"} back="/albums"
+        subtitle={album && [
+          `${album.count}\u00a0${album.count === 1 ? "memory" : "memories"}`,
+          album.imageCount != null && `${album.imageCount}\u00a0${album.imageCount === 1 ? "image" : "images"}`
+        ].filter(Boolean).join(" · ")}
+        action={album && "Add memories"} onAction={()=>setDialog({type:"add"})} />
+      {error && <div className="album-status" role="alert"><p>{error}</p><button type="button" onClick={reload}>Retry</button></div>}
+      {message && <p className="album-status" role="status">{message}</p>}
+      {!busy && !items.length && album && !error && <div className="album-empty"><h2>This album is empty</h2><p>Add memories to get started.</p></div>}
       <div className="albums-grid">
         {items.map(memory=>(
           <article className="album-tile" key={memory._id}>

@@ -1,0 +1,38 @@
+import { getMemoryImageUrl } from "../services/api";
+import { folderInk, imageLabel } from "./albumAppearance";
+import Folder from "./Folder";
+import SmartImage from "./SmartImage";
+
+export function MemoryCover({memory, index = 0}) {
+  const src = memory && getMemoryImageUrl(memory, "cards", index);
+  return src ? <SmartImage src={src} alt="" detectFaces={false} /> : <span className="album-cover-placeholder" aria-hidden="true">▧</span>;
+}
+
+export function FolderArtwork({album, color, scale}) {
+  return (
+    <Folder compact decorative color={color} size={scale} intro={false} tilt={0.25}
+      draggable={false} zoomOnClick={false}
+      frontContent={
+        <span className="album-folder-caption">
+          <strong>{album.name}</strong>
+          {album.imageCount != null && <span>{imageLabel(album.imageCount)}</span>}
+        </span>
+      }>
+      <div className="album-folder-photo">
+        {album.cover && <MemoryCover memory={album.cover} index={album.coverImageIndex} />}
+      </div>
+      <div className="album-folder-paper" />
+    </Folder>
+  );
+}
+
+export function FolderPreview({album, color, compact = false}) {
+  const scale = compact ? 0.52 : 0.8;
+  const name = album.name.trim() || "New album";
+  return (
+    <div className="album-color-preview" style={{width:224 * scale, "--album-ink":folderInk(color)}}
+      role="img" aria-label={`Folder preview, ${name}`}>
+      <FolderArtwork album={{...album, name}} scale={scale} color={color} />
+    </div>
+  );
+}

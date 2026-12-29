@@ -11,7 +11,7 @@ const isHiddenReminderMemory = (memory) => (
   String(memory?.title || "").trim().toLowerCase() === HIDDEN_IMAGE_MEMORY_TITLE
 );
 
-function ReminderWidget(){
+function ReminderWidget({showTrigger = true}){
   const [memories,setMemories] = useState([]);
   const [settings,setSettings] = useState(()=>loadSettings());
   const [showReminderPanel,setShowReminderPanel] = useState(false);
@@ -220,7 +220,7 @@ function ReminderWidget(){
 
   return (
     <>
-      <div className="reminder-menu" ref={reminderMenuRef}>
+      {showTrigger && <div className="reminder-menu" ref={reminderMenuRef}>
         <button
           type="button"
           className="reminder-icon-btn"
@@ -291,7 +291,7 @@ function ReminderWidget(){
           </div>
           </>
         )}
-      </div>
+      </div>}
 
       {activeReminder && (
         <div className="reminder-alert-overlay">

@@ -91,21 +91,14 @@ function App(){
 
   const navigate = useNavigate();
   const location = useLocation();
-  const showLogout = authenticatedUserId &&
-    (
-      ["/add","/timeline","/profile"].includes(location.pathname) ||
-      location.pathname === "/about" ||
-      location.pathname === "/trash" ||
-      location.pathname === "/hide-image" ||
-      location.pathname.startsWith("/memory/")
-    );
+  const showTopButtons = location.pathname === "/timeline";
+  const showLogout = authenticatedUserId && showTopButtons;
   const authPages = ["/", "/forgot-password"];
   const isAuthPage = authPages.includes(location.pathname);
   const isPublicSharePage = location.pathname.startsWith("/share/");
-  const isHiddenImagesPage = location.pathname === "/hide-image";
-  const showTopButtons = !isAuthPage && !isPublicSharePage && !isHiddenImagesPage;
   const isAlbumsPage = location.pathname === "/albums" || location.pathname.startsWith("/albums/");
-  const showSharedReminder = showTopButtons && !isAlbumsPage && !["/timeline", "/about"].includes(location.pathname);
+  const showSharedReminder = !isAuthPage && !isPublicSharePage && !isAlbumsPage &&
+    !["/timeline", "/about", "/hide-image"].includes(location.pathname);
   const sparkColor = darkMode ? "#fff7fb" : (settings.buttonBackgroundColor || "#ff4b7d");
 
   useEffect(()=>{
@@ -421,7 +414,7 @@ function App(){
 
 </div>
   )}
-      {showSharedReminder && <ReminderWidget />}
+      {showSharedReminder && <ReminderWidget showTrigger={false} />}
       {showLogoutConfirm && !loggingOut && (
         <div
           className="logout-confirm-overlay"

@@ -14467,6 +14467,13 @@ body.animated-background-theme{
   color:#ffffff;
 }
 
+.fixed-auth-theme .animated-login-card .auth-account-heading{
+  font-size:clamp(16px,1.4vw,18px);
+  font-weight:500;
+  line-height:1.35;
+  text-align:center;
+}
+
 .fixed-auth-theme .login-field-shell{
   min-height:44px;
   border-color:rgba(255,255,255,0.38);

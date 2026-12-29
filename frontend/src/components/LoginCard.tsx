@@ -125,7 +125,7 @@ function LoginCard({
         variants={cardVariants}
         aria-label="Login form"
       >
-        <motion.h2 variants={childVariants}>Login</motion.h2>
+        <motion.h2 className="auth-account-heading" variants={childVariants}>Login to your account</motion.h2>
         {message && (
           <motion.div className="toast login-toast" variants={childVariants}>
             {message}

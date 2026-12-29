@@ -99,7 +99,7 @@ function RegisterCard({
         variants={cardVariants}
         aria-label="Register form"
       >
-        <motion.h2 variants={childVariants}>Register</motion.h2>
+        <motion.h2 className="auth-account-heading" variants={childVariants}>Create your account</motion.h2>
         {message && (
           <motion.div className="toast login-toast" variants={childVariants}>
             {message}

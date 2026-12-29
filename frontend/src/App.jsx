@@ -84,7 +84,7 @@ function App(){
   const [showLogoutConfirm,setShowLogoutConfirm] = useState(false);
   const [loggingOut,setLoggingOut] = useState(false);
   const [showShortcuts,setShowShortcuts] = useState(false);
-  const homeChordTime = useRef(0);
+  const navigationChordTime = useRef(0);
   const [authenticatedUserId,setAuthenticatedUserId] = useState(()=>getAuthenticatedUserId());
   const gpu = useGpuLoad(authenticatedUserId, deviceProfile);
   const logoutCancelRef = useRef(null);
@@ -108,12 +108,12 @@ function App(){
   useKeyboardShortcuts(event=>{
     if(event.ctrlKey || event.metaKey || event.altKey || event.repeat){ return; }
     const key = event.key.toLowerCase();
-    if(key === "g" && !event.shiftKey){ homeChordTime.current = Date.now(); return; }
-    const goHome = key === "h" && Date.now() - homeChordTime.current < 1500;
-    homeChordTime.current = 0;
-    if(goHome){
+    if(key === "g" && !event.shiftKey){ navigationChordTime.current = Date.now(); return; }
+    const isNavigationChord = !event.shiftKey && Date.now() - navigationChordTime.current < 1500;
+    navigationChordTime.current = 0;
+    if(isNavigationChord && (key === "h" || key === "i")){
       event.preventDefault();
-      navigate("/timeline");
+      navigate(key === "h" ? "/timeline" : "/hide-image");
     }else if(event.key === "?"){
       event.preventDefault();
       setShowShortcuts(true);
@@ -121,7 +121,7 @@ function App(){
       event.preventDefault();
       navigate("/add");
     }
-  }, Boolean(authenticatedUserId) && !isAuthPage && !isPublicSharePage);
+  }, Boolean(authenticatedUserId) && !isAuthPage && !isPublicSharePage, true);
 
   useEffect(()=>{
 

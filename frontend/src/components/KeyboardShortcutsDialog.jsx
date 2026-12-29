@@ -8,12 +8,12 @@ const shortcuts = [
   ["I", "Show info for the focused memory"], ["U", "Confirm unhide for selected or focused hidden images"],
   ["Delete", "Request deletion for selected or focused memories"], ["Shift + F10", "Open the focused memory’s menu"],
   ["← / →", "Previous or next image in a preview"], ["Esc", "Close a popup or exit selection"],
-  ["G, then H", "Go to the home timeline"], ["?", "Show keyboard shortcuts"]
+  ["G, then H", "Go to the home timeline"], ["G, then I", "Go to Hidden Images"],
+  ["?", "Show keyboard shortcuts"]
 ];
 
 export default function KeyboardShortcutsDialog({onClose}){
   return <AlbumDialog title="Keyboard shortcuts" onClose={onClose} className="keyboard-shortcuts-dialog">
-    <p>Shortcuts are available when you are outside a text field.</p>
     <dl className="timeline-info-list">
       {shortcuts.map(([key, action])=><div key={key}><dt>{action}</dt><dd><kbd>{key}</kbd></dd></div>)}
     </dl>

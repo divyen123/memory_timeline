@@ -7,7 +7,7 @@ export function isTypingTarget(target){
   ));
 }
 
-export default function useKeyboardShortcuts(handler, enabled = true){
+export default function useKeyboardShortcuts(handler, enabled = true, capture = false){
   const handle = useEffectEvent(event=>{
     if(!enabled || event.defaultPrevented || event.isComposing || isTypingTarget(event.target) ||
       document.querySelector(modalLayers)){ return; }
@@ -16,9 +16,9 @@ export default function useKeyboardShortcuts(handler, enabled = true){
 
   useEffect(()=>{
     const listener = event=>handle(event);
-    window.addEventListener("keydown", listener);
-    return ()=>window.removeEventListener("keydown", listener);
-  }, []);
+    window.addEventListener("keydown", listener, capture);
+    return ()=>window.removeEventListener("keydown", listener, capture);
+  }, [capture]);
 }
 
 export function focusedMemory(target, memories){

@@ -48,7 +48,7 @@ body[data-gpu-load="low"] .timeline-container .timeline-card:hover{
 .animated-background-shell.auth{
   z-index:0;
   background:linear-gradient(135deg,#070719 0%,#1b123d 46%,#2d1459 100%);
-  filter:brightness(0.9);
+  filter:brightness(0.82);
 }
 
 .animated-bg-effect,

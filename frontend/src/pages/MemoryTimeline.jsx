@@ -1063,6 +1063,9 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
       event.preventDefault();
       setViewMode(current=>VIEW_MODES[(VIEW_MODES.indexOf(current) + 1) % VIEW_MODES.length]);
       window.scrollTo(0, 0);
+    }else if(key === "p"){
+      event.preventDefault();
+      setPrivacy(current=>!current);
     }else if(key === "s" && !exporting){
       event.preventDefault();
       if(isSelecting){ setSelection(null); }else{ startSelection(); }

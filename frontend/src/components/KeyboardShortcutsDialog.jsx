@@ -3,6 +3,7 @@ import { AlbumDialog } from "./AlbumDialog";
 const shortcuts = [
   ["N", "Add a memory"], ["/", "Search on the home timeline"],
   ["V", "Cycle views on the timeline or Hidden Images"], ["S", "Toggle selection on the timeline or Hidden Images"],
+  ["P", "Toggle privacy mode on the home timeline"],
   ["Ctrl / Cmd + A", "Select all loaded memories in selection mode"], ["Enter", "Open the focused memory"],
   ["I", "Show info for the focused memory"], ["U", "Confirm unhide for selected or focused hidden images"],
   ["Delete", "Request deletion for selected or focused memories"], ["Shift + F10", "Open the focused memory’s menu"],

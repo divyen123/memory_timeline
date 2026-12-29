@@ -2816,33 +2816,8 @@ transform:scale(1.1);
   background:linear-gradient(135deg,rgba(255,255,255,0.08),transparent 38%);
 }
 
-.logout-confirm-icon{
-  position:relative;
-  width:52px;
-  height:52px;
-  display:grid;
-  place-items:center;
-  margin:0 auto 12px;
-  border:1px solid rgba(255,255,255,0.24);
-  border-radius:16px;
-  background:linear-gradient(145deg,#ff4b7d,#6c63ff);
-  box-shadow:0 16px 42px rgba(255,75,125,0.28);
-  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
-  font-size:24px;
-  line-height:1;
-}
-
 .logout-confirm-copy{
   position:relative;
-}
-
-.logout-confirm-copy p{
-  margin:0 0 8px;
-  color:#ff7aa3;
-  font-size:11px;
-  font-weight:800;
-  letter-spacing:2px;
-  text-transform:uppercase;
 }
 
 .logout-confirm-copy h2{
@@ -3018,19 +2993,6 @@ body.light.button-glass-on .logout-cancel-btn:hover{
     width:min(360px,100%);
     padding:20px;
     border-radius:20px;
-  }
-
-  .logout-confirm-icon{
-    width:48px;
-    height:48px;
-    margin-bottom:12px;
-    border-radius:14px;
-    font-size:23px;
-  }
-
-  .logout-confirm-copy p{
-    margin-bottom:7px;
-    font-size:10px;
   }
 
   .logout-confirm-copy h2{

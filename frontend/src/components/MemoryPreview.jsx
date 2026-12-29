@@ -7,6 +7,7 @@ import SmartImage from "./SmartImage";
 import PinIcon from "./PinIcon";
 import Dock from "./Dock";
 import { MemoryAlbumsDialog } from "./AlbumDialog";
+import { usePreviewArrowKeys } from "./useKeyboardShortcuts";
 import {
   memorySharedLayoutTransition,
   previewContentChildVariants,
@@ -321,6 +322,8 @@ export default function MemoryPreview({preview, setMessage, handleFavorite, hand
   );
   const previewImages = previewMemory ? getMemoryImageList(previewMemory) : [];
   const hasMultiplePreviewImages = previewImages.length > 1;
+  usePreviewArrowKeys(Boolean(previewMemory) && hasMultiplePreviewImages && !showPreviewImageViewer,
+    showPreviousPreviewImage, showNextPreviewImage);
   const currentPreviewImage = previewImages[previewImageIndex] || previewImages[0];
   const previewImageDetailsKey = previewMemory ? `${previewMemory._id}-${previewImageIndex}` : "";
   const currentPreviewImageDetails = previewImageDetails[previewImageDetailsKey] || {};

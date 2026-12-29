@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import "./modalInteractionLock.css";
 
 // Native dialogs and the app's custom modal layers share the same page lock.
-const modalLayers = [
+export const modalLayers = [
   "dialog[open]", ".logout-confirm-overlay", ".logout-overlay", ".confirm-overlay",
   ".preview-overlay", ".preview-confirm", ".carousel-overlay", ".about-modal-overlay",
   ".reminder-alert-overlay", ".first-profile-overlay", ".mt-onboarding-overlay",

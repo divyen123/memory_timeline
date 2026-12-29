@@ -13,7 +13,7 @@ export default function MemoryTile({
   const src = getMemoryImageUrl(memory, kind, 0);
   const label = memory.title || "memory";
   return (
-    <div className={`${className} small-memory-card-shell ${selected ? "selected" : ""} ${memory.pinned ? "pinned-memory" : ""}`}>
+    <div data-memory-id={memory._id} className={`${className} small-memory-card-shell ${selected ? "selected" : ""} ${memory.pinned ? "pinned-memory" : ""}`}>
       <button type="button" className="small-memory-open-btn"
         aria-label={isSelecting ? `${selected ? "Deselect" : "Select"} ${label}` : `Open ${label}`}
         aria-pressed={isSelecting ? selected : undefined}

@@ -14,6 +14,7 @@ import PageTransition from "../components/PageTransition";
 import MemoryTile from "../components/MemoryTile";
 import MemoryPreview from "../components/MemoryPreview";
 import useMemoryPreview from "../components/useMemoryPreview";
+import useKeyboardShortcuts, { focusedMemory } from "../components/useKeyboardShortcuts";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
 import { getDeviceProfile, loadSettings, saveSettings, SETTINGS_PREVIEW_EVENT, SETTINGS_UPDATED_EVENT } from "../settings";
 import { getAuthenticatedUserId } from "../auth";
@@ -126,7 +127,7 @@ function TrashSelectionDialog({selection, memories, onClose, onMoved}) {
   );
 }
 
-function MemoryTimeline({gpu}) {
+function MemoryTimeline({gpu, onShowShortcuts}) {
 
   const [memories, setMemories] = useState([]);
   const [message, setMessage] = useState("");
@@ -1040,6 +1041,43 @@ function MemoryTimeline({gpu}) {
     setSelection(current=>current ?? new Map());
   };
 
+  useKeyboardShortcuts(event=>{
+    if(event.repeat){ return; }
+    const key = event.key.toLowerCase();
+    const focused = focusedMemory(event.target, memories);
+    if((event.ctrlKey || event.metaKey) && !event.altKey && key === "a" && isSelecting){
+      event.preventDefault();
+      setSelection(current=>{
+        const next = new Map(current);
+        memories.forEach(memory=>next.set(memory._id, memory));
+        return next;
+      });
+      return;
+    }
+    if(event.ctrlKey || event.metaKey || event.altKey || event.shiftKey){ return; }
+    if(key === "/"){
+      event.preventDefault();
+      setShowSearch(true);
+      searchInputRef.current?.focus({preventScroll:true});
+    }else if(key === "v"){
+      event.preventDefault();
+      setViewMode(current=>VIEW_MODES[(VIEW_MODES.indexOf(current) + 1) % VIEW_MODES.length]);
+      window.scrollTo(0, 0);
+    }else if(key === "s" && !exporting){
+      event.preventDefault();
+      if(isSelecting){ setSelection(null); }else{ startSelection(); }
+    }else if(event.key === "Escape" && isSelecting && !exporting){
+      event.preventDefault();
+      setSelection(null);
+    }else if(event.key === "Delete" && isSelecting && selection.size && !exporting){
+      event.preventDefault();
+      setConfirmingDelete(true);
+    }else if(focused && (key === "i" || (!isSelecting && event.key === "Delete"))){
+      event.preventDefault();
+      void chooseMemoryAction(key === "i" ? "info" : "delete", focused);
+    }
+  });
+
   const toggleMemorySelection = (memory) => {
     if(exporting){ return; }
     setSelection(current=>{
@@ -1223,6 +1261,8 @@ function MemoryTimeline({gpu}) {
       navigate("/profile#appearance");
     }else if(action === "about"){
       navigate("/about");
+    }else if(action === "shortcuts"){
+      onShowShortcuts();
     }else{
       setTool(action);
     }

@@ -1,13 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { SquareCheckBig } from "lucide-react";
 import MemoryCard from "../components/MemoryCard";
 import PageTransition from "../components/PageTransition";
 import { getAppearanceSettings, getHiddenMemories, getMemoryImageUrl, permanentlyDeleteHiddenMemory, unhideMemory, updateAppearanceSettings } from "../services/api";
 import { getDeviceProfile, loadSettings, saveSettings } from "../settings";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
+import useKeyboardShortcuts, { focusedMemory, usePreviewArrowKeys } from "../components/useKeyboardShortcuts";
 import SmartImage from "../components/SmartImage";
+import { TimelineMemoryDialog, TimelineMemoryMenu } from "../components/TimelineMemoryActions";
 import { createHidePinValue, hasStoredHidePin, isFourDigitHidePin, verifyHidePinValue } from "../pinPrivacy";
+import "./HiddenImages.css";
 import {
   memorySharedLayoutTransition,
   previewContentChildVariants,
@@ -61,6 +65,11 @@ function HiddenImages() {
   const [memoryToUnhide, setMemoryToUnhide] = useState(null);
   const [memoryToDelete, setMemoryToDelete] = useState(null);
   const [showDeleteInfo, setShowDeleteInfo] = useState(false);
+  const [memoryMenu, setMemoryMenu] = useState(null);
+  const [infoMemory, setInfoMemory] = useState(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(()=>new Set());
+  const [actionBusy, setActionBusy] = useState(false);
   const previewReturnFocusRef = useRef(null);
   const prefersReducedMotion = useReducedMotion();
   const hasSavedHidePin = hasStoredHidePin(settings.hidePasswordValue);
@@ -242,57 +251,45 @@ function HiddenImages() {
     }
   };
 
-  const requestUnhide = (memory) => {
-    setMemoryToUnhide(memory);
-  };
+  const requestUnhide = (memory) => setMemoryToUnhide(Array.isArray(memory) ? memory : [memory]);
 
   const cancelUnhide = () => {
     setMemoryToUnhide(null);
   };
 
-  const confirmUnhide = async () => {
-    if(!memoryToUnhide){
-      return;
-    }
-
-    try{
-      await unhideMemory(memoryToUnhide._id);
-      setMemories(current => current.filter((item)=>item._id !== memoryToUnhide._id));
-      setMessage("Image unhidden");
-      setPreviewMemory(null);
-      setMemoryToUnhide(null);
-    }catch(error){
-      setMemoryToUnhide(null);
-      setMessage(error.response?.data?.message || "Unable to unhide image");
+  const runHiddenAction = async (items, type) => {
+    if(!items?.length || actionBusy){ return; }
+    setActionBusy(true);
+    const operation = type === "unhide" ? unhideMemory : permanentlyDeleteHiddenMemory;
+    const results = await Promise.allSettled(items.map(item=>operation(item._id)));
+    const completed = new Set(items.filter((_, index)=>results[index].status === "fulfilled").map(item=>item._id));
+    setMemories(current=>current.filter(item=>!completed.has(item._id)));
+    setSelectedIds(current=>new Set([...current].filter(id=>!completed.has(id))));
+    if(previewMemory && completed.has(previewMemory._id)){ setPreviewMemory(null); }
+    setMemoryToUnhide(null);
+    setMemoryToDelete(null);
+    setActionBusy(false);
+    if(completed.size === items.length){
+      if([...selectedIds].every(id=>completed.has(id))){
+        setSelectionMode(false);
+        setSelectedIds(new Set());
+      }
+      setMessage(type === "unhide" ? "Images unhidden" : "Hidden images permanently deleted");
+    }else{
+      const failure = results.find(result=>result.status === "rejected");
+      setMessage(`${completed.size} of ${items.length} completed. ${failure.reason?.response?.data?.message || "Unable to complete the remaining images."}`);
     }
   };
 
-  const requestPermanentDelete = (memory) => {
-    setMemoryToDelete(memory);
-  };
+  const confirmUnhide = () => runHiddenAction(memoryToUnhide, "unhide");
+
+  const requestPermanentDelete = (memory) => setMemoryToDelete(Array.isArray(memory) ? memory : [memory]);
 
   const cancelPermanentDelete = () => {
     setMemoryToDelete(null);
   };
 
-  const confirmPermanentDelete = async () => {
-    if(!memoryToDelete){
-      return;
-    }
-
-    try{
-      await permanentlyDeleteHiddenMemory(memoryToDelete._id);
-      setMemories(current => current.filter((item)=>item._id !== memoryToDelete._id));
-      if(previewMemory?._id === memoryToDelete._id){
-        setPreviewMemory(null);
-      }
-      setMemoryToDelete(null);
-      setMessage("Hidden image permanently deleted");
-    }catch(error){
-      setMemoryToDelete(null);
-      setMessage(error.response?.data?.message || "Unable to delete hidden image");
-    }
-  };
+  const confirmPermanentDelete = () => runHiddenAction(memoryToDelete, "delete");
 
   const openPreviewMemory = (memory, sourceNode = null) => {
     previewReturnFocusRef.current = sourceNode || document.activeElement;
@@ -307,6 +304,74 @@ function HiddenImages() {
       previewReturnFocusRef.current?.focus?.();
     }, prefersReducedMotion ? 120 : 520);
   };
+
+  const openMemoryMenu = (memory, event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const trigger = event.currentTarget;
+    const rect = trigger.getBoundingClientRect();
+    const pointer = event.type === "contextmenu";
+    setMemoryMenu({memory, trigger, x:pointer ? event.clientX : rect.left + rect.width / 2,
+      y:pointer ? event.clientY : rect.bottom + 4});
+  };
+  const closeMemoryMenu = useCallback(restore => {
+    if(restore && memoryMenu){
+      const trigger = memoryMenu.trigger;
+      (trigger.querySelector(".memory-photo-wrap[tabindex]") || trigger).focus({preventScroll:true});
+    }
+    setMemoryMenu(null);
+  }, [memoryMenu]);
+  const menuHandlers = memory => ({
+    onContextMenu:event=>openMemoryMenu(memory, event),
+    onKeyDown:event=>{
+      if(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")){ openMemoryMenu(memory, event); }
+    }
+  });
+  const handleMenuAction = (type, menu) => {
+    if(type === "unhide"){ requestUnhide(menu.memory); }
+    else if(type === "delete"){ requestPermanentDelete(menu.memory); }
+    else if(type === "info"){ setInfoMemory(menu); }
+  };
+  const toggleSelection = id => setSelectedIds(current=>{
+    const next = new Set(current);
+    if(next.has(id)){ next.delete(id); }else{ next.add(id); }
+    return next;
+  });
+  const stopSelecting = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  };
+  const selectedMemories = memories.filter(memory=>selectedIds.has(memory._id));
+
+  useKeyboardShortcuts(event=>{
+    if(!unlocked || event.repeat){ return; }
+    const key = event.key.toLowerCase();
+    const focused = focusedMemory(event.target, memories);
+    if((event.ctrlKey || event.metaKey) && !event.altKey && key === "a" && selectionMode){
+      event.preventDefault();
+      setSelectedIds(new Set(memories.map(memory=>memory._id)));
+      return;
+    }
+    if(event.ctrlKey || event.metaKey || event.altKey || event.shiftKey){ return; }
+    if(key === "v"){
+      event.preventDefault();
+      setViewMode(nextViewMode);
+    }else if(key === "s"){
+      event.preventDefault();
+      if(selectionMode){ stopSelecting(); }else{ setSelectionMode(true); }
+    }else if(event.key === "Escape" && selectionMode){
+      event.preventDefault();
+      stopSelecting();
+    }else if(key === "i" && focused){
+      event.preventDefault();
+      setInfoMemory(focused);
+    }else if(key === "u" || event.key === "Delete"){
+      const items = selectionMode ? selectedMemories : focused ? [focused.memory] : [];
+      if(!items.length){ return; }
+      event.preventDefault();
+      if(key === "u"){ requestUnhide(items); }else{ requestPermanentDelete(items); }
+    }
+  });
 
   const showPreviousPreviewImage = (event) => {
     event?.stopPropagation?.();
@@ -329,7 +394,10 @@ function HiddenImages() {
     const kind = memory.thumbnails?.length ? "thumbnails" : "images";
 
     return (
-      <button type="button" className={className} key={memory._id} onClick={(event)=>openPreviewMemory(memory, event.currentTarget)}>
+      <button type="button" data-memory-id={memory._id} className={`${className} ${selectionMode ? "hidden-selectable" : ""} ${selectedIds.has(memory._id) ? "hidden-selected" : ""}`}
+        key={memory._id} aria-pressed={selectionMode ? selectedIds.has(memory._id) : undefined}
+        {...menuHandlers(memory)} onClick={(event)=>selectionMode ? toggleSelection(memory._id) : openPreviewMemory(memory, event.currentTarget)}>
+        {selectionMode && <span className="hidden-selection-check" aria-hidden="true">{selectedIds.has(memory._id) ? "✓" : ""}</span>}
         <span className={`calendar-memory-thumbnail ${images[0] ? "" : "empty"}`}>
           {images[0] ? (
             <SmartImage src={getMemoryImageUrl(memory, kind, 0)} alt={memory.title} detectFaces={false} />
@@ -349,11 +417,12 @@ function HiddenImages() {
 
   const previewImages = previewMemory ? getMemoryImages(previewMemory) : [];
   const hasMultiplePreviewImages = previewImages.length > 1;
+  usePreviewArrowKeys(Boolean(previewMemory) && hasMultiplePreviewImages, showPreviousPreviewImage, showNextPreviewImage);
   const currentPreviewImage = previewImages[previewImageIndex] || previewImages[0];
 
   return (
     <PageTransition>
-      <main className="hidden-images-page">
+      <main className={`hidden-images-page ${selectionMode ? "hidden-selection-mode" : ""}`}>
         {message && <div className="toast">{message}</div>}
         <button
           type="button"
@@ -363,7 +432,7 @@ function HiddenImages() {
         >
           &larr;
         </button>
-        <h1 className="hidden-images-title">Hided images</h1>
+        <h1 className="hidden-images-title">Hidden images</h1>
         <div className="hidden-images-heading">
           {unlocked && (
             <>
@@ -385,9 +454,29 @@ function HiddenImages() {
               >
                 {VIEW_MODE_ICONS[nextViewMode]}
               </button>
+              <button type="button" className="timeline-action-btn" title={selectionMode ? "Exit selection" : "Select images"}
+                aria-label={selectionMode ? "Exit selection" : "Select images"} aria-pressed={selectionMode}
+                onClick={()=>selectionMode ? stopSelecting() : setSelectionMode(true)}>
+                <SquareCheckBig size={22} aria-hidden="true"/>
+              </button>
             </>
           )}
         </div>
+
+        {selectionMode && <div className="export-selection-bar hidden-selection-bar" role="group" aria-label="Selected hidden images">
+          <div>
+            <strong aria-live="polite">{selectedIds.size} selected</strong>
+            <button type="button" onClick={()=>setSelectedIds(selectedIds.size === memories.length ? new Set() : new Set(memories.map(item=>item._id)))}>
+              {selectedIds.size === memories.length ? "Clear all" : "Select all"}
+            </button>
+          </div>
+          <div className="export-selection-actions">
+            <button type="button" onClick={stopSelecting}>Cancel</button>
+            <button type="button" disabled={!selectedMemories.length} onClick={()=>requestUnhide(selectedMemories)}>Unhide</button>
+            <button type="button" className="selection-delete-btn" disabled={!selectedMemories.length}
+              onClick={()=>requestPermanentDelete(selectedMemories)}>Delete permanently</button>
+          </div>
+        </div>}
 
         {!unlocked ? (
           <form className="hidden-unlock-panel" onSubmit={handleUnlock}>
@@ -419,7 +508,7 @@ function HiddenImages() {
         ) : loading ? (
           <div className="empty-state"><h3>Loading hidden images</h3></div>
         ) : memories.length === 0 ? (
-          <div className="empty-state"><h3>No hided images</h3><p>Images you hide will appear here.</p></div>
+          <div className="empty-state"><h3>No hidden images</h3><p>Images you hide will appear here.</p></div>
         ) : viewMode === "calendar" ? (
           <div className="calendar-view">
             {Object.entries(memoriesByMonth).map(([month, items])=>(
@@ -449,6 +538,10 @@ function HiddenImages() {
                 memory={memory}
                 index={index}
                 hiddenMode
+                selectionMode={selectionMode}
+                selected={selectedIds.has(memory._id)}
+                onSelect={toggleSelection}
+                contextMenu={menuHandlers(memory)}
                 onDelete={requestPermanentDelete}
                 onUnhide={requestUnhide}
                 onPreview={openPreviewMemory}
@@ -602,6 +695,14 @@ function HiddenImages() {
           )}
         </AnimatePresence>
 
+        {memoryMenu && <TimelineMemoryMenu menu={memoryMenu} hidden onClose={closeMemoryMenu} onAction={handleMenuAction}/>}
+        {infoMemory && <TimelineMemoryDialog dialog={{type:"info", memory:infoMemory.memory}}
+          onClose={()=>setInfoMemory(null)} onView={memory=>{
+            const trigger = infoMemory.trigger;
+            setInfoMemory(null);
+            openPreviewMemory(memory, trigger.querySelector(".memory-photo-wrap[tabindex]") || trigger);
+          }}/>}
+
         {showDeleteInfo && (
           <div className="confirm-overlay hidden-delete-info-overlay">
             <div className="confirm-dialog hide-confirm-dialog hidden-delete-info-dialog">
@@ -623,14 +724,15 @@ function HiddenImages() {
         {memoryToUnhide && (
           <div className="confirm-overlay hidden-unhide-confirm-overlay">
             <div className="confirm-dialog hide-confirm-dialog">
-              <h3>Unhide image?</h3>
+              <h3>{memoryToUnhide.length === 1 ? "Unhide image?" : "Unhide images?"}</h3>
               <p>
-                "{memoryToUnhide.title}" will return to your normal timeline.
+                {memoryToUnhide.length === 1 ? `“${memoryToUnhide[0].title}”` : `${memoryToUnhide.length} selected images`} will return to your normal timeline.
               </p>
               <div className="confirm-actions">
                 <button
                   type="button"
                   className="cancel-delete-btn"
+                  disabled={actionBusy}
                   onClick={cancelUnhide}
                 >
                   Cancel
@@ -638,9 +740,10 @@ function HiddenImages() {
                 <button
                   type="button"
                   className="confirm-hide-btn"
+                  disabled={actionBusy}
                   onClick={confirmUnhide}
                 >
-                  Unhide
+                  {actionBusy ? "Unhiding…" : "Unhide"}
                 </button>
               </div>
             </div>
@@ -652,12 +755,13 @@ function HiddenImages() {
             <div className="confirm-dialog hidden-delete-confirm-dialog">
               <h3>Delete permanently?</h3>
               <p>
-                "{memoryToDelete.title}" will be deleted forever. This cannot be recovered from trash.
+                {memoryToDelete.length === 1 ? `“${memoryToDelete[0].title}”` : `${memoryToDelete.length} selected images`} will be deleted forever. This cannot be recovered from trash.
               </p>
               <div className="confirm-actions">
                 <button
                   type="button"
                   className="cancel-delete-btn"
+                  disabled={actionBusy}
                   onClick={cancelPermanentDelete}
                 >
                   Cancel
@@ -665,9 +769,10 @@ function HiddenImages() {
                 <button
                   type="button"
                   className="confirm-delete-btn"
+                  disabled={actionBusy}
                   onClick={confirmPermanentDelete}
                 >
-                  Delete forever
+                  {actionBusy ? "Deleting…" : "Delete forever"}
                 </button>
               </div>
             </div>

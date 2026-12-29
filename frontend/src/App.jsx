@@ -18,6 +18,8 @@ import AnimatedBackground from "./components/AnimatedBackground";
 import ClickSpark from "./components/ClickSpark";
 import useGpuLoad from "./components/useGpuLoad";
 import useModalInteractionLock from "./components/useModalInteractionLock";
+import useKeyboardShortcuts from "./components/useKeyboardShortcuts";
+import KeyboardShortcutsDialog from "./components/KeyboardShortcutsDialog";
 import { getAppearanceSettings, logoutUser, updateAppearanceSettings } from "./services/api";
 import { reconcilePushSubscription, unsubscribeFromPushNotifications } from "./pushNotifications";
 import {
@@ -81,6 +83,8 @@ function App(){
   const [settings,setSettings] = useState(()=>loadSettings(deviceProfile));
   const [showLogoutConfirm,setShowLogoutConfirm] = useState(false);
   const [loggingOut,setLoggingOut] = useState(false);
+  const [showShortcuts,setShowShortcuts] = useState(false);
+  const homeChordTime = useRef(0);
   const [authenticatedUserId,setAuthenticatedUserId] = useState(()=>getAuthenticatedUserId());
   const gpu = useGpuLoad(authenticatedUserId, deviceProfile);
   const logoutCancelRef = useRef(null);
@@ -100,6 +104,24 @@ function App(){
   const showSharedReminder = !isAuthPage && !isPublicSharePage && !isAlbumsPage &&
     !["/timeline", "/about", "/hide-image"].includes(location.pathname);
   const sparkColor = darkMode ? "#fff7fb" : (settings.buttonBackgroundColor || "#ff4b7d");
+
+  useKeyboardShortcuts(event=>{
+    if(event.ctrlKey || event.metaKey || event.altKey || event.repeat){ return; }
+    const key = event.key.toLowerCase();
+    if(key === "g" && !event.shiftKey){ homeChordTime.current = Date.now(); return; }
+    const goHome = key === "h" && Date.now() - homeChordTime.current < 1500;
+    homeChordTime.current = 0;
+    if(goHome){
+      event.preventDefault();
+      navigate("/timeline");
+    }else if(event.key === "?"){
+      event.preventDefault();
+      setShowShortcuts(true);
+    }else if(key === "n" && !event.shiftKey && location.pathname !== "/add"){
+      event.preventDefault();
+      navigate("/add");
+    }
+  }, Boolean(authenticatedUserId) && !isAuthPage && !isPublicSharePage);
 
   useEffect(()=>{
 
@@ -433,9 +455,7 @@ function App(){
             aria-labelledby="logout-confirm-title"
             aria-describedby="logout-confirm-description"
           >
-            <div className="logout-confirm-icon" aria-hidden="true">{"\uD83D\uDD13"}</div>
             <div className="logout-confirm-copy">
-              <p>Session</p>
               <h2 id="logout-confirm-title">Log out of Memory Timeline?</h2>
               <span id="logout-confirm-description">
                 You will return to the login page. Your memories and settings will remain safely stored.
@@ -469,6 +489,7 @@ function App(){
           </div>
         </div>
       )}
+      {showShortcuts && <KeyboardShortcutsDialog onClose={()=>setShowShortcuts(false)}/>}
       <Routes>
 
         <Route path="/" element={<Login />} />
@@ -485,7 +506,7 @@ function App(){
 
         <Route path="/timeline" element={
           <ProtectedRoute>
-            <MemoryTimeline gpu={gpu} />
+            <MemoryTimeline gpu={gpu} onShowShortcuts={()=>setShowShortcuts(true)} />
           </ProtectedRoute>
         } />
 

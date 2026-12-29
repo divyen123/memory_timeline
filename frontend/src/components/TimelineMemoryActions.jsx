@@ -8,13 +8,14 @@ const icons = {
   folder:<><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 10v7m-3.5-3.5h7"/></>,
   info:<><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></>,
   hide:<><path d="m3 3 18 18M10.5 5.2A12 12 0 0 1 21 12a15 15 0 0 1-3 4M6 7a16 16 0 0 0-3 5s3.3 7 9 7a10 10 0 0 0 4-.9M10 10a3 3 0 0 0 4 4"/></>,
+  unhide:<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></>,
   favorite:<><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></>
 };
 
-export function TimelineMemoryMenu({menu, onClose, onAction}) {
+export function TimelineMemoryMenu({menu, onClose, onAction, hidden = false}) {
   const ref = useRef(null);
   const {memory, trigger, x, y} = menu;
-  const actions = [
+  const actions = hidden ? [["unhide", "Unhide"], ["delete", "Delete permanently"], ["info", "Info"]] : [
     ["delete", "Delete"], ["edit", "Edit"], ["folder", "Add to folder"],
     ["info", "Info"], ["hide", "Hide"],
     ["favorite", memory.favorite ? "Remove" : "Favorite"]

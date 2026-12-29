@@ -1,0 +1,54 @@
+.hidden-images-page .hidden-selection-bar{
+  position:fixed;
+  top:calc(96px + env(titlebar-area-height, 0px));
+  left:50%;
+  transform:translateX(-50%);
+  z-index:26;
+  margin:0;
+}
+
+.hidden-images-page.hidden-selection-mode :is(.hidden-images-timeline, .calendar-view, .small-cards-view){
+  top:calc(170px + env(titlebar-area-height, 0px));
+}
+
+.hidden-images-page .hidden-selectable{
+  position:relative;
+}
+
+.hidden-images-page .hidden-selected{
+  outline:2px solid var(--button-bg-color);
+  outline-offset:2px;
+}
+
+.hidden-selection-check{
+  position:absolute;
+  z-index:3;
+  top:5px;
+  right:5px;
+  display:grid;
+  place-items:center;
+  width:24px;
+  height:24px;
+  border:2px solid white;
+  border-radius:7px;
+  background:rgba(8,9,28,.65);
+  color:white;
+  line-height:1;
+}
+
+.hidden-selected .hidden-selection-check{
+  background:var(--button-bg-color);
+}
+
+@media(max-width:600px){
+  .hidden-images-page .hidden-selection-bar{
+    width:calc(100vw - 24px);
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:6px;
+  }
+
+  .hidden-images-page.hidden-selection-mode :is(.hidden-images-timeline, .calendar-view, .small-cards-view){
+    top:calc(215px + env(titlebar-area-height, 0px));
+  }
+}

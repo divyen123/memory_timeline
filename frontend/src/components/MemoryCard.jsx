@@ -61,13 +61,13 @@ function MemoryCard({
   }, []);
 
   const handleDetails = (event) => {
-    if(hiddenMode){
-      onPreview?.(memory, cardRef.current);
+    if(selectionMode){
+      onSelect?.(memory._id);
       return;
     }
 
-    if(selectionMode){
-      onSelect?.(memory._id);
+    if(hiddenMode){
+      onPreview?.(memory, event.currentTarget?.matches("[tabindex]") ? event.currentTarget : cardRef.current);
       return;
     }
 
@@ -106,6 +106,7 @@ function MemoryCard({
 
     <motion.div
       ref={cardRef}
+      data-memory-id={memory._id}
       className={`timeline-item hidden ${isVisible ? "show" : ""} ${index % 2 === 0 ? "left" : "right"} ${selectionMode ? "selection-mode" : ""} ${selected ? "selected-memory" : ""} ${hiddenMode ? "hidden-memory-item" : ""} ${isTransitionSource ? "shared-transition-source" : ""}`}
       animate={isTransitionDimmed ? "dimmed" : "visible"}
       variants={timelineItemPresenceVariants}

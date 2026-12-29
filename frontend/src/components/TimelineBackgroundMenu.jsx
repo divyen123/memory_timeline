@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import {
   ArrowDownAZ, ArrowDownWideNarrow, ArrowUpWideNarrow, CalendarDays, CalendarSearch,
   Check, ChevronLeft, ChevronRight, Cpu, Download, EyeOff, FileDown, History, Images,
-  Info, LayoutGrid, ListFilter, MonitorPlay, PanelsTopLeft, Palette, SquareCheckBig,
+  Info, Keyboard, LayoutGrid, ListFilter, MonitorPlay, PanelsTopLeft, Palette, SquareCheckBig,
   UserPlus, WandSparkles, Zap, Gauge, Leaf, Settings2
 } from "lucide-react";
 import { ANIMATED_BACKGROUND_OPTIONS } from "../constants/animatedBackgroundOptions";
@@ -113,6 +113,7 @@ function getActions({onAction, view, sort, gpu, privacy, background, onThisDay, 
       {...option("Advanced settings", Settings2, "appearance"), divider:true}
     ]},
     option("Privacy mode", EyeOff, "privacy", privacy),
+    {...option("Keyboard shortcuts", Keyboard, "shortcuts"), divider:true, detail:"?"},
     {...option("About", Info, "about"), divider:true},
     option("Invite", UserPlus, "invite")
   ];

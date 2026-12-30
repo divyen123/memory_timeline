@@ -18,6 +18,7 @@ export const defaultSettings = {
   cardSize:"medium",
   tileCardShape:"square",
   defaultMemoryView:"timeline",
+  startupScreenEnabled:false,
   cardBorderRadius:16,
   timelineCardBlur:false,
   topButtonsPosition:"right",
@@ -134,6 +135,7 @@ export const normalizeSettings = (settings = {}) => {
     ...defaultSettings,
     ...normalizedInput,
     animationBackgroundTheme,
+    startupScreenEnabled:normalizedInput.startupScreenEnabled === true,
     timelineCardBlur:typeof normalizedInput.timelineCardBlur === "boolean"
       ? normalizedInput.timelineCardBlur
       : defaultSettings.timelineCardBlur,

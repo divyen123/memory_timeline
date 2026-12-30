@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import PageTransition from "../components/PageTransition";
 
 const aboutCards = [
@@ -41,6 +41,7 @@ const heroDescription = "A simple, personal memory organizer for preserving spec
 function About(){
   const reducedMotion = useReducedMotion();
   const navigate = useNavigate();
+  const location = useLocation();
   const [selectedCardIndex, setSelectedCardIndex] = useState(null);
   const [typedDescription, setTypedDescription] = useState("");
   const [showCursor, setShowCursor] = useState(true);
@@ -132,12 +133,12 @@ function About(){
         <motion.button
           type="button"
           className="about-back-btn"
-          onClick={()=>navigate("/timeline")}
+          onClick={()=>navigate(location.state?.fromStartup ? "/welcome" : "/timeline", {replace:true})}
           initial={{ opacity:0, y:14 }}
           animate={{ opacity:1, y:0 }}
           transition={{ delay:0.42, duration:0.28, ease:"easeOut" }}
         >
-          Back to timeline
+          {location.state?.fromStartup ? "Back to welcome" : "Back to timeline"}
         </motion.button>
 
         <AnimatePresence>

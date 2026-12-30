@@ -12,7 +12,9 @@ import Trash from "./pages/Trash";
 import HiddenImages from "./pages/HiddenImages";
 import PublicShare from "./pages/PublicShare";
 import About from "./pages/About";
+import StartupScreen from "./pages/StartupScreen";
 import ProtectedRoute from "./components/ProtectedRoute";
+import StartupGate from "./components/StartupGate";
 import ReminderWidget from "./components/ReminderWidget";
 import AnimatedBackground from "./components/AnimatedBackground";
 import ClickSpark from "./components/ClickSpark";
@@ -29,13 +31,17 @@ import {
 } from "./auth";
 import {
   getDeviceProfile,
-  getSettingsStorageKey,
   loadSettings,
   saveSettings,
   SETTINGS_PREVIEW_EVENT,
   SETTINGS_UPDATED_EVENT
 } from "./settings";
 import { syncInstalledAppThemeColor } from "./installedAppTheme";
+import {
+  clearPendingStartupSetting,
+  getPendingStartupSetting,
+  resolveStartupSetting
+} from "./startupPrivacy";
 
 import "./App.css";
 import "./components/timelineCardPhotos.css";
@@ -86,6 +92,9 @@ function App(){
   const [showShortcuts,setShowShortcuts] = useState(false);
   const navigationChordTime = useRef(0);
   const [authenticatedUserId,setAuthenticatedUserId] = useState(()=>getAuthenticatedUserId());
+  const [startup,setStartup] = useState(null);
+  const [revealingTimeline,setRevealingTimeline] = useState(false);
+  const startupStatus = startup?.userId === authenticatedUserId ? startup.status : "checking";
   const gpu = useGpuLoad(authenticatedUserId, deviceProfile);
   const logoutCancelRef = useRef(null);
   const previousAuthenticatedUserIdRef = useRef(authenticatedUserId);
@@ -95,11 +104,13 @@ function App(){
 
   const navigate = useNavigate();
   const location = useLocation();
-  const showTopButtons = location.pathname === "/timeline";
+  const showTopButtons = location.pathname === "/timeline" && startupStatus === "open";
   const showLogout = authenticatedUserId && showTopButtons;
   const authPages = ["/", "/forgot-password"];
   const isAuthPage = authPages.includes(location.pathname);
   const isPublicSharePage = location.pathname.startsWith("/share/");
+  const isStartupPage = location.pathname === "/welcome" ||
+    (location.pathname === "/about" && location.state?.fromStartup === true);
   const isAlbumsPage = location.pathname === "/albums" || location.pathname.startsWith("/albums/");
   const showSharedReminder = !isAuthPage && !isPublicSharePage && !isAlbumsPage &&
     !["/timeline", "/about", "/hide-image"].includes(location.pathname);
@@ -121,7 +132,7 @@ function App(){
       event.preventDefault();
       navigate("/add");
     }
-  }, Boolean(authenticatedUserId) && !isAuthPage && !isPublicSharePage, true);
+  }, Boolean(authenticatedUserId) && startupStatus === "open" && !isAuthPage && !isPublicSharePage && !isStartupPage, true);
 
   useEffect(()=>{
 
@@ -210,6 +221,10 @@ function App(){
   useEffect(()=>{
     const handleAuthUpdated = (event) => {
       setAuthenticatedUserId(event.detail?.userId || getAuthenticatedUserId());
+      if(!event.detail?.userId){
+        setStartup(null);
+        setRevealingTimeline(false);
+      }
     };
 
     window.addEventListener(AUTH_UPDATED_EVENT, handleAuthUpdated);
@@ -268,7 +283,6 @@ function App(){
 
   useEffect(()=>{
     const localSettings = loadSettings(deviceProfile);
-    const hasLocalSettings = Boolean(localStorage.getItem(getSettingsStorageKey(deviceProfile)));
 
     if(!authenticatedUserId){
       return;
@@ -282,27 +296,66 @@ function App(){
           return;
         }
 
-        const remoteSettings = data.settings || {};
+        if(!data?.settings || typeof data.settings !== "object" || Array.isArray(data.settings)){
+          throw new Error("Invalid settings response");
+        }
+        const remoteSettings = data.settings;
+        const pending = getPendingStartupSetting(deviceProfile);
+        const startupScreenEnabled = resolveStartupSetting(localSettings, remoteSettings, pending);
+        setStartup(current=>current?.userId === authenticatedUserId ? current : {
+          userId:authenticatedUserId,
+          status:startupScreenEnabled ? "locked" : "open"
+        });
 
-        if(Object.keys(remoteSettings).length === 0 || (isAuthPage && hasLocalSettings)){
-          await updateAppearanceSettings(deviceProfile, localSettings);
+        if(pending !== null){
+          void updateAppearanceSettings(deviceProfile, {startupScreenEnabled:pending})
+            .then(({data:updated})=>{
+              if(updated.settings?.startupScreenEnabled === pending){
+                clearPendingStartupSetting(deviceProfile, pending);
+              }
+            }).catch(()=>{});
+        }
+
+        if(Object.keys(remoteSettings).length === 0){
+          const initialSettings = {...localSettings, startupScreenEnabled};
+          await updateAppearanceSettings(deviceProfile, initialSettings);
           if(active){
-            setSettings(saveSettings(localSettings, deviceProfile));
+            setSettings(saveSettings(initialSettings, deviceProfile));
           }
           return;
         }
 
         setSettings(saveSettings({
           ...localSettings,
-          ...remoteSettings
+          ...remoteSettings,
+          startupScreenEnabled
         }, deviceProfile));
       })
-      .catch(()=>{});
+      .catch(()=>{
+        // If settings cannot be verified, keep memory content behind the welcome screen.
+        if(active){
+          setStartup(current=>current?.userId === authenticatedUserId ? current : {
+            userId:authenticatedUserId, status:"locked"
+          });
+        }
+      });
 
     return ()=>{
       active = false;
     };
   },[deviceProfile, location.pathname, authenticatedUserId, isAuthPage]);
+
+  useEffect(()=>{
+    if(!revealingTimeline){ return undefined; }
+    const timer = window.setTimeout(()=>setRevealingTimeline(false), 1600);
+    return ()=>window.clearTimeout(timer);
+  },[revealingTimeline]);
+
+  const openStartupMemories = ()=>{
+    setStartup({userId:authenticatedUserId, status:"open"});
+    setRevealingTimeline(true);
+    navigate("/timeline", {replace:true});
+  };
 
   const toggleTheme = async() => {
     const nextSettings = saveSettings({
@@ -400,7 +453,7 @@ function App(){
       easing="ease-out"
       extraScale={1.1}
     >
-    <div className={`container ${isPublicSharePage ? "public-route-container" : ""}`}>
+    <div className={`container ${isPublicSharePage ? "public-route-container" : ""} ${revealingTimeline ? "startup-revealing" : ""}`.trim()}>
       <div className="installed-app-titlebar" aria-hidden="true">
         <img src="/memory-timeline-icon.svg" alt="" draggable="false" />
         <span>Memory Timeline</span>
@@ -436,7 +489,7 @@ function App(){
 
 </div>
   )}
-      {showSharedReminder && <ReminderWidget showTrigger={false} />}
+      {showSharedReminder && !isStartupPage && startupStatus === "open" && <ReminderWidget showTrigger={false} />}
       {showLogoutConfirm && !loggingOut && (
         <div
           className="logout-confirm-overlay"
@@ -498,50 +551,18 @@ function App(){
 
         <Route path="/share/:token" element={<PublicShare />} />
 
-        <Route path="/add" element={
-          <ProtectedRoute>
-            <AddMemory />
-          </ProtectedRoute>
-        } />
-
-        <Route path="/timeline" element={
-          <ProtectedRoute>
-            <MemoryTimeline gpu={gpu} onShowShortcuts={()=>setShowShortcuts(true)} />
-          </ProtectedRoute>
-        } />
-
-        <Route path="/albums" element={<ProtectedRoute><Albums /></ProtectedRoute>} />
-        <Route path="/albums/:id" element={<ProtectedRoute><Albums /></ProtectedRoute>} />
-
-        <Route path="/about" element={
-          <ProtectedRoute>
-            <About />
-          </ProtectedRoute>
-        } />
-
-        <Route path="/memory/:id" element={
-          <ProtectedRoute>
-            <MemoryDetails />
-          </ProtectedRoute>
-        } />
-
-        <Route path="/profile" element={
-          <ProtectedRoute>
-            <Profile />
-          </ProtectedRoute>
-        } />
-
-        <Route path="/trash" element={
-          <ProtectedRoute>
-            <Trash />
-          </ProtectedRoute>
-        } />
-
-        <Route path="/hide-image" element={
-          <ProtectedRoute>
-            <HiddenImages />
-          </ProtectedRoute>
-        } />
+        <Route element={<ProtectedRoute><StartupGate status={startupStatus} /></ProtectedRoute>}>
+          <Route path="/welcome" element={<StartupScreen onViewMemories={openStartupMemories} />} />
+          <Route path="/add" element={<AddMemory />} />
+          <Route path="/timeline" element={<MemoryTimeline gpu={gpu} onShowShortcuts={()=>setShowShortcuts(true)} />} />
+          <Route path="/albums" element={<Albums />} />
+          <Route path="/albums/:id" element={<Albums />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/memory/:id" element={<MemoryDetails />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/trash" element={<Trash />} />
+          <Route path="/hide-image" element={<HiddenImages />} />
+        </Route>
 
       </Routes>
 

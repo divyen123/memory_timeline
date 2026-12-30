@@ -17,6 +17,7 @@ import useMemoryPreview from "../components/useMemoryPreview";
 import useKeyboardShortcuts, { focusedMemory } from "../components/useKeyboardShortcuts";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
 import { getDeviceProfile, loadSettings, saveSettings, SETTINGS_PREVIEW_EVENT, SETTINGS_UPDATED_EVENT } from "../settings";
+import { clearPendingStartupSetting, setPendingStartupSetting } from "../startupPrivacy";
 import { getAuthenticatedUserId } from "../auth";
 import { playAppSound } from "../sound";
 import { shareUrl } from "../share";
@@ -1239,6 +1240,20 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
     }
   };
 
+  const toggleStartupScreen = async()=>{
+    const profile = getDeviceProfile();
+    const current = loadSettings(profile);
+    const enabled = !current.startupScreenEnabled;
+    setPendingStartupSetting(profile, enabled);
+    saveSettings({...current, startupScreenEnabled:enabled}, profile);
+    try{
+      const {data} = await updateAppearanceSettings(profile, {startupScreenEnabled:enabled});
+      if(data.settings?.startupScreenEnabled === enabled){ clearPendingStartupSetting(profile, enabled); }
+    }catch{
+      setMessage("Startup screen saved on this device. Cloud sync is currently unavailable.");
+    }
+  };
+
   const runTimelineAction = action=>{
     if(VIEW_MODES.includes(action)){
       setViewMode(action);
@@ -1259,6 +1274,8 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
       applyDate(dateFilter?.onThisDay ? null : {onThisDay:getTodayKey()});
     }else if(action === "privacy"){
       setPrivacy(value=>!value);
+    }else if(action === "startup-screen"){
+      void toggleStartupScreen();
     }else if(action.startsWith("background-")){
       changeBackground(action.slice("background-".length));
     }else if(action === "appearance"){
@@ -1795,6 +1812,7 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
     {!tool && !previewMemory && !preview.memoryToDelete && !memoryActionDialog &&
       !choosingAlbum && !confirmingDelete && !exportPanel && !activeReminder && (
       <TimelineBackgroundMenu view={viewMode} sort={sortOrder} gpu={gpu} privacy={privacy}
+        startupScreenEnabled={settings.startupScreenEnabled}
         background={settings.animationBackgroundTheme || "static"}
         canPlay={memories.length > 0 && !loading && !pinningMemoryIds.length}
         exporting={exporting} selectedCount={selection?.size} onThisDay={Boolean(dateFilter?.onThisDay)}

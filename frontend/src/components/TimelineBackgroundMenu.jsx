@@ -4,7 +4,7 @@ import {
   ArrowDownAZ, ArrowDownWideNarrow, ArrowUpWideNarrow, CalendarDays, CalendarSearch,
   Check, ChevronLeft, ChevronRight, Cpu, Download, EyeOff, FileDown, History, Images,
   Info, Keyboard, LayoutGrid, ListFilter, MonitorPlay, PanelsTopLeft, Palette, SquareCheckBig,
-  UserPlus, WandSparkles, Zap, Gauge, Leaf, Settings2
+  UserPlus, WandSparkles, Zap, Gauge, Leaf, Settings2, DoorOpen
 } from "lucide-react";
 import { ANIMATED_BACKGROUND_OPTIONS } from "../constants/animatedBackgroundOptions";
 import "./TimelineBackgroundMenu.css";
@@ -79,7 +79,7 @@ export default function TimelineBackgroundMenu({onOpen, ...props}){
   return createPortal(<TimelineMenu origin={origin} close={close} {...props} />, document.body);
 }
 
-function getActions({onAction, view, sort, gpu, privacy, background, onThisDay, canPlay, exporting, selectedCount}){
+function getActions({onAction, view, sort, gpu, privacy, startupScreenEnabled, background, onThisDay, canPlay, exporting, selectedCount}){
   const option = (label, icon, value, checked) => ({label, icon, checked, run:()=>onAction(value)});
   return [
     {label:"Export", icon:Download, disabled:exporting, items:[
@@ -113,6 +113,7 @@ function getActions({onAction, view, sort, gpu, privacy, background, onThisDay, 
       {...option("Advanced settings", Settings2, "appearance"), divider:true}
     ]},
     option("Privacy mode", EyeOff, "privacy", privacy),
+    option("Startup screen", DoorOpen, "startup-screen", startupScreenEnabled),
     {...option("Keyboard shortcuts", Keyboard, "shortcuts"), divider:true, detail:"?"},
     {...option("About", Info, "about"), divider:true},
     option("Invite", UserPlus, "invite")

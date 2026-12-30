@@ -455,7 +455,7 @@ function App(){
     >
     <div className={`container ${isPublicSharePage ? "public-route-container" : ""} ${revealingTimeline ? "startup-revealing" : ""}`.trim()}>
       <div className="installed-app-titlebar" aria-hidden="true">
-        <img src="/memory-timeline-icon.svg" alt="" draggable="false" />
+        {location.pathname !== "/welcome" && <img src="/memory-timeline-icon.svg" alt="" draggable="false" />}
         <span>Memory Timeline</span>
       </div>
       {!isAuthPage && <AnimatedBackground theme={animationBackgroundTheme} />}

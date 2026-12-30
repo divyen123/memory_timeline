@@ -1103,9 +1103,10 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
       if(!members.has(memory._id) || memory.albumIds?.includes(album._id)){ return memory; }
       return {...memory, albumIds:[...(memory.albumIds || []), album._id]};
     }));
-    const existing = members.size - addedCount;
+    const existing = addedCount === null ? 0 : members.size - addedCount;
     const skipped = selection.size - members.size;
     const status = [
+      addedCount === null && members.size && `${members.size} ${members.size === 1 ? "memory" : "memories"} in ${album.name}`,
       addedCount && `Added ${addedCount} ${addedCount === 1 ? "memory" : "memories"} to ${album.name}`,
       existing && `${existing} already in ${album.name}`,
       skipped && `${skipped} unavailable`
@@ -1886,13 +1887,16 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
     {memoryActionDialog?.type === "folder" ? (
       <MemoryAlbumsDialog selection={memoryActionDialog.selection} onClose={closeMemoryAction} folderMode
         onAdded={(album, result)=>{
-          if(result.memoryIds.includes(memoryActionDialog.memory._id)){
+          const included = result.memoryIds.includes(memoryActionDialog.memory._id);
+          if(included){
             setMemories(current=>current.map(memory=>memory._id === memoryActionDialog.memory._id &&
               !memory.albumIds?.includes(album._id)
               ? {...memory, albumIds:[...(memory.albumIds || []), album._id]} : memory));
           }
           setMemoryActionDialog(null);
-          setMessage(result.addedCount ? `Added to ${album.name}` : `Already in ${album.name}`);
+          if(!included){ setMessage("Memory unavailable"); }
+          else if(result.addedCount === null){ setMessage(`Saved in ${album.name}`); }
+          else{ setMessage(result.addedCount ? `Added to ${album.name}` : `Already in ${album.name}`); }
         }} />
     ) : memoryActionDialog && (
       <TimelineMemoryDialog dialog={memoryActionDialog} onClose={closeMemoryAction}

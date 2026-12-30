@@ -1,7 +1,7 @@
 import axios from "axios";
-import { clearAuthenticatedUser, getAuthToken, setAuthenticatedUser } from "../auth";
+import { clearAuthenticatedUser, getAuthToken, setAuthenticatedUser } from "../auth.js";
 
-export const API_BASE_URL = import.meta.env.PROD ? "/api" : (import.meta.env.VITE_API_URL || "http://localhost:5000/api");
+export const API_BASE_URL = import.meta.env?.PROD ? "/api" : (import.meta.env?.VITE_API_URL || "http://localhost:5000/api");
 export const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/,"");
 const isInlineOrLocalPreviewImage = (image = "") => {
   const imageUrl = String(image || "");
@@ -195,23 +195,66 @@ export const getAlbum = (id)=>API.get(`/albums/${id}`);
 export const updateAlbum = (id, data)=>API.patch(`/albums/${id}`, data);
 export const deleteAlbum = (id)=>API.delete(`/albums/${id}`);
 export const getAlbumMemories = (id, params)=>API.get(`/albums/${id}/memories`, {params});
+export const setAlbumMemory = (albumId, memoryId, included)=>included
+  ? API.put(`/albums/${albumId}/memories/${memoryId}`)
+  : API.delete(`/albums/${albumId}/memories/${memoryId}`);
+
+async function tryAddAlbumBatch(albumId, memoryIds) {
+  try{
+    const {data} = await API.put(`/albums/${albumId}/memories`, {memoryIds});
+    // A frontend rewrite can serve the app's HTML for an unavailable route.
+    if(typeof data === "string" && /^\s*<(?:!doctype html|html)\b/i.test(data)){ return null; }
+    if(!Array.isArray(data?.memoryIds) || !Number.isInteger(data.addedCount)){
+      throw new Error("Invalid album update response");
+    }
+    return data;
+  }catch(error){
+    const {status, data} = error.response || {};
+    // The API returns JSON for a missing album. Express returns HTML for a missing route.
+    if(status === 405 || status === 501 || (status === 404 && (data == null || typeof data === "string"))){
+      return null;
+    }
+    throw error;
+  }
+}
+
+// Older servers only support the idempotent, single-memory PUT.
+async function addAlbumMemoriesIndividually(albumId, memoryIds) {
+  const members = [];
+  for(const id of memoryIds){
+    try{
+      const {data} = await setAlbumMemory(albumId, id, true);
+      if(!Array.isArray(data?.albumIds) || !data.albumIds.includes(albumId)){
+        throw new Error("Album membership was not confirmed");
+      }
+      members.push(id);
+    }catch(error){
+      if(error.response?.status === 404 && error.response.data?.message === "Memory not found"){ continue; }
+      throw error;
+    }
+  }
+  return members;
+}
+
 export async function addAlbumMemories(albumId, memoryIds) {
+  const ids = [...new Set(memoryIds)];
   const members = [];
   let addedCount = 0;
   // Match the API's batch limit without starting hundreds of simultaneous requests.
   const batchSize = 500;
-  for(let start = 0; start < memoryIds.length; start += batchSize){
-    const {data} = await API.put(`/albums/${albumId}/memories`, {
-      memoryIds:memoryIds.slice(start, start + batchSize)
-    });
-    members.push(...data.memoryIds);
-    addedCount += data.addedCount;
+  for(let start = 0; start < ids.length; start += batchSize){
+    const batch = await tryAddAlbumBatch(albumId, ids.slice(start, start + batchSize));
+    if(!batch){
+      // Single updates confirm membership but don't say which entries were new.
+      const remaining = await addAlbumMemoriesIndividually(albumId, ids.slice(start));
+      return {memoryIds:members.concat(remaining), addedCount:null};
+    }
+    members.push(...batch.memoryIds);
+    addedCount += batch.addedCount;
   }
   return {memoryIds:members, addedCount};
 }
-export const setAlbumMemory = (albumId, memoryId, included)=>included
-  ? API.put(`/albums/${albumId}/memories/${memoryId}`)
-  : API.delete(`/albums/${albumId}/memories/${memoryId}`);
+
 export const downloadMemoryImage = (id,index)=>API.get(`/memories/${id}/images/${index}/download`, {
   responseType:"blob"
 });

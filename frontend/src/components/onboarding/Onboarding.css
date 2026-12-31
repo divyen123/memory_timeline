@@ -28,9 +28,9 @@
   align-items:center;
 }
 
-.journey-header{ justify-content:space-between; min-height:44px; }
+.journey-header{ justify-content:space-between; min-height:40px; }
 .journey-logo{
-  font:clamp(25px, 2.2vw, 34px)/1.1 var(--serif);
+  font:clamp(23px, 2vw, 31px)/1.1 var(--serif);
   letter-spacing:-.05em;
   color:#fff9f3;
 }
@@ -68,6 +68,7 @@
   transition:background .24s, border-color .24s;
 }
 
+.journey .journey-skip{ min-height:40px; padding:8px 15px; }
 .journey :is(.journey-skip,.journey-back,.photo-upload):hover{
   background:#dfcaff26;
   border-color:#f0dfff8c;
@@ -214,9 +215,8 @@
     background-position:10% center;
   }
   .journey.auth-stage{ width:min(100%, 515px); gap:clamp(10px, 2vh, 24px); }
-  .journey-header{ min-height:40px; }
-  .journey-logo{ font-size:clamp(20px, 5.9vw, 28px); }
-  .journey .journey-skip{ font-size:.85rem; padding:8px 13px; gap:6px; min-height:40px; }
+  .journey-logo{ font-size:clamp(18px, 5.4vw, 26px); }
+  .journey .journey-skip{ font-size:.85rem; padding:8px 12px; gap:6px; }
   .journey-stage{
     grid-template-columns:minmax(0,1fr);
     justify-items:center;

@@ -339,9 +339,26 @@ body.timeline-card-blur :is(.pf-prints img,.pf-sample img){ filter:blur(13px); s
 }
 .pf-panel summary::-webkit-details-marker{ display:none; }
 .profile-journal .pf-panel summary{ font-size:1.45rem; }
-.pf-panel summary svg{ transition:rotate .25s; }
 .pf-panel[open] summary svg{ rotate:180deg; }
 .pf-panel[open] summary{ margin-bottom:24px; }
+@media (prefers-reduced-motion:no-preference){
+  details.pf-panel{ --pf-expand:.36s cubic-bezier(.32,0,.18,1); }
+  .pf-panel summary svg{ transition:rotate var(--pf-expand); }
+  @supports selector(details::details-content) and (transition-behavior:allow-discrete){
+    .pf-panel summary{ transition:margin-bottom var(--pf-expand); }
+    details.pf-panel > .pf-grid{ min-height:0; }
+    details.pf-panel::details-content{
+      display:grid;
+      grid-template-rows:0fr;
+      overflow:clip;
+      overflow-clip-margin:6px;
+      opacity:0;
+      /* Keep the native details content visible until the closing slide finishes. */
+      transition:grid-template-rows var(--pf-expand), opacity .26s ease, content-visibility var(--pf-expand) allow-discrete;
+    }
+    details.pf-panel[open]::details-content{ grid-template-rows:1fr; opacity:1; }
+  }
+}
 .pf-field,.pf-toggle{ color:var(--journal-text); font-size:.95rem; min-width:0; }
 .pf-field{ display:grid; gap:10px; grid-template-columns:minmax(0,1fr); }
 .pf-value{ color:var(--journal-accent); margin-left:10px; float:right; font-variant-numeric:tabular-nums; }

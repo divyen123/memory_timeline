@@ -11,7 +11,7 @@ body.light .trash-page{
   align-items:center;
   justify-content:center;
   gap:8px;
-  margin:0 auto 18px;
+  margin:0 auto 12px;
   color:var(--journal-soft);
   font-size:1rem;
   line-height:1.4;
@@ -235,8 +235,6 @@ body.light .trash-page{
 @media (max-width:760px){
   .trash-page .journal-toolbar.trash-tools{
     grid-template-columns:1fr auto auto;
-    gap:10px;
-    margin-bottom:24px;
   }
   .trash-page .trash-tools .journal-find{ grid-column:1 / 3; grid-row:1; }
   .trash-page .trash-tools .journal-sort{ grid-column:3; grid-row:1; justify-self:end; }
@@ -250,7 +248,7 @@ body.light .trash-page{
   .trash-selection span{ font-size:.87rem; }
 }
 @media (max-width:520px){
-  .trash-page .journal-toolbar.trash-tools{ grid-template-columns:auto 1fr auto; gap:9px; }
+  .trash-page .journal-toolbar.trash-tools{ grid-template-columns:auto 1fr auto; }
   .trash-page .trash-tools .journal-sort select{ font-size:.86rem; padding-inline:32px 25px; }
   .trash-page .trash-tools .journal-sort svg:last-child{ width:14px; right:7px; }
   .trash-page .trash-tools .journal-sort svg:first-child{ width:16px; }

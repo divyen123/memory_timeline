@@ -8,7 +8,7 @@ import TimelineBackgroundMenu from "../components/TimelineBackgroundMenu";
 import { InviteDialog, JumpToDateDialog } from "../components/TimelineDialogs";
 import TimelineSlideshow from "../components/TimelineSlideshow";
 import {
-  ArrowRight, Bell, CalendarDays, EyeOff, Heart, Images, LayoutGrid,
+  ArrowRight, Bell, CalendarDays, Heart, Images, LayoutGrid,
   Plus, RefreshCw, Search, SlidersHorizontal, SquareCheck, X
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -1577,9 +1577,8 @@ function MemoryTimeline({gpu, onShowShortcuts, darkMode, onToggleTheme, onLogout
           </button>
         </div>
 
-        {(dateFilter || categoryFilter !== "All" || sortOrder !== "newest" || privacy) && (
+        {(dateFilter || categoryFilter !== "All" || sortOrder !== "newest") && (
           <div className="journal-chips">
-            {privacy && <button type="button" onClick={()=>setPrivacy(false)}><EyeOff /> Privacy mode <X /></button>}
             {dateFilter && <button type="button" onClick={()=>applyDate(null)} aria-label="Show all dates">
               <CalendarDays />{dateLabel}<X />
             </button>}

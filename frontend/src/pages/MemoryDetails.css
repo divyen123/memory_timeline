@@ -318,7 +318,6 @@ body.light .memory-detail{ --md-rose:#ae1c54; }
 }
 
 @media (min-width:861px) and (max-height:840px){
-  .memory-detail .journal-header{ padding:14px 0; }
   .md-gallery{ max-width:max(400px,65vh); justify-self:center; }
   .md-tray{ margin-top:19px; }
 }

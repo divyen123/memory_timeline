@@ -491,7 +491,6 @@ body.light .journal-page.composer{
 }
 @media (max-height:840px) and (min-width:861px){
   .composer.journal-page{ --panel-gap:clamp(14px,2vh,17px); --field-height:clamp(44px,5.7vh,48px); --print-width:clamp(285px,45vh,375px); }
-  .composer.journal-page .journal-header{ padding:14px 0; }
   .composer-panel{ padding:24px 28px; }
   .composer-field{ gap:7px; }
   .composer .story-text{ height:71px; }

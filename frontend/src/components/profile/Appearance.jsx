@@ -95,20 +95,13 @@ export function Appearance({settings, change, mobile}){
             disabled={!settings.containerGlass}/>
           <Toggle label="Button glass effect" checked={settings.buttonGlass} onChange={field("buttonGlass").onChange}/>
           <Slider label="Button transparency" {...field("buttonGlassAlpha")} min={.08} max={.55} step={.01} unit="%"/>
-          <label className="pf-toggle">Button background color
-            <input type="color" value={settings.buttonBackgroundColor} onChange={e=>change({buttonBackgroundColor:e.target.value})}/>
-          </label>
-        </div>
-      </details>
-      <details className="pf-panel">
-        <summary>Navigation icons<ChevronDown/></summary>
-        <div className="pf-grid">
           <Choice label="Top buttons placement" {...field("topButtonsPosition")} options={{right:"Right",left:"Left"}}/>
           <Choice label="Top buttons icon style" {...field("topButtonsIconStyle")} options={icons}/>
           {!mobile && <Slider label="Top buttons size" {...field("topButtonsSize")} min={42} max={78} step={2}/>}
           <Choice label="Timeline icons style" {...field("toolbarIconStyle")} options={{...icons, separate:"Separate",pill:"Rounded pill"}}/>
-          <Slider label="Timeline icon size" {...field("toolbarIconSize")} min={16} max={34}/>
-          <Slider label="Timeline icon stretch" {...field("toolbarButtonStretch")} min={.75} max={1.8} unit="×" step={.05}/>
+          <label className="pf-toggle">Button background color
+            <input type="color" value={settings.buttonBackgroundColor} onChange={e=>change({buttonBackgroundColor:e.target.value})}/>
+          </label>
         </div>
       </details>
     </>

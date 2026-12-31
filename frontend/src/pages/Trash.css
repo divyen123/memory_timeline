@@ -6,13 +6,12 @@ body.light .trash-page{
   --trash-alert:#92244b;
   --trash-wash:#a3184812;
 }
-.trash-page:has(.trash-retention) .journal-title{ margin-bottom:12px; }
 .trash-page .trash-retention{
   display:flex;
   align-items:center;
   justify-content:center;
   gap:8px;
-  margin:0 auto clamp(26px,3.8vh,42px);
+  margin:0 auto 18px;
   color:var(--journal-soft);
   font-size:1rem;
   line-height:1.4;
@@ -245,7 +244,7 @@ body.light .trash-page{
   .trash-page .trash-tools .trash-select{ grid-row:2; grid-column:1; margin:0; justify-self:start; }
   .trash-page .trash-tools .trash-remove{ grid-row:2; grid-column:2; }
   .trash-page .trash-tools .journal-new{ grid-row:2; grid-column:3; justify-self:stretch; }
-  .trash-page .trash-retention{ margin-bottom:23px; font-size:.94rem; }
+  .trash-page .trash-retention{ font-size:.94rem; }
   .trash-page .journal-toolbar.trash-selection{ gap:12px; }
   .trash-selection label{ padding:0 12px; gap:7px; font-size:.9rem; }
   .trash-selection span{ font-size:.87rem; }

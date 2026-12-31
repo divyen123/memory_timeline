@@ -538,8 +538,6 @@ body:not(.memory-hover-off) .pf-sample:hover{ scale:var(--memory-hover-scale); }
   .pf-panel .pf-actions > button.pf-button{ flex:auto; }
 }
 @media (max-width:560px){
-  .profile-journal .journal-title{ font-size:9.3vw; }
-  .profile-journal .journal-title i{ max-width:6vw; }
   .pf-dialog .pf-actions{ gap:8px; }
   .profile-journal .pf-dialog button.pf-button{ padding:10px 12px; }
 }

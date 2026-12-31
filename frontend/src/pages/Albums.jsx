@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AlbumCoverDialog, AlbumDialog, AlbumEditorDialog, AlbumMemoriesDialog } from "../components/AlbumDialog";
 import { AlbumMenu, AlbumMenuTrigger } from "../components/AlbumMenu";
 import { ArrowLeft, FolderOpen, Images, LayoutGrid, List, Pencil, Plus, RefreshCw, Search, X } from "lucide-react";
-import { JournalPage, JournalTitle, LibraryHeader, LibrarySort } from "../components/JournalPage";
+import { JournalPage, LibraryHeader, LibrarySort } from "../components/JournalPage";
 import JournalPrint from "../components/JournalPrint";
 import { AlbumCounts } from "../components/AlbumArtwork";
 import { defaultColor } from "../components/albumAppearance";
@@ -198,7 +198,6 @@ function AlbumList({search, setSearch, sort, setSort}) {
   const empty = !busy && !error && !items.length && !query && !search;
   return (
     <>
-      <JournalTitle>My <em>albums</em></JournalTitle>
       {!empty && (
         <div className="journal-toolbar album-tools">
           <div className="journal-find">
@@ -310,22 +309,22 @@ function AlbumContents({id}) {
   const loadError = albumError || error;
   return (
     <LayoutGroup id="album-memory-preview">
-      <div className="album-heading">
-        <JournalTitle><em>{album?.name || "Album"}</em></JournalTitle>
-      </div>
       <div className="journal-toolbar album-detail-tools">
         <button type="button" className="journal-tool album-return" onClick={()=>navigate("/albums")}
           aria-label="All albums" title="Back to albums">
           <ArrowLeft /><span>All albums</span>
         </button>
-        {album && (
+        {album ? (
           <div className="album-summary">
             <span className="album-color-dot" style={{backgroundColor:album.color ?? defaultColor(album)}} />
-            <AlbumCounts album={album} />
+            <div>
+              <h1 title={album.name}>{album.name}</h1>
+              <AlbumCounts album={album} />
+            </div>
             <button type="button" className="album-pencil" aria-label="Edit album"
               title="Edit album" onClick={()=>setDialog({type:"edit"})}><Pencil /></button>
           </div>
-        )}
+        ) : <h1 className="visually-hidden">Album</h1>}
         {showControls && (
           <>
             <AlbumViews view={view} label="Album view" choices={memoryViews} onChange={changeView} />
@@ -372,7 +371,7 @@ export default function Albums({settings, darkMode, onToggleTheme, onLogout}) {
   useEffect(()=>{ window.scrollTo(0,0); },[id]);
   return (
     <PageTransition>
-      <JournalPage settings={settings} darkMode={darkMode} className="albums-page">
+      <JournalPage settings={settings} darkMode={darkMode} className="albums-page" title={!id && "Albums"}>
         <LibraryHeader active="albums" darkMode={darkMode} onToggleTheme={onToggleTheme} onLogout={onLogout} />
         {id ? <AlbumContents key={id} id={id} /> : (
           <AlbumList search={search} setSearch={setSearch} sort={sort} setSort={setSort} />

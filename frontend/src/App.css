@@ -3153,7 +3153,7 @@ body:not(.button-glass-on) .preview-actions .preview-image-info-btn:hover{
 
 .public-share-header{
   width:min(1180px,100%);
-  margin:0 auto clamp(28px,4vw,48px);
+  margin:0 auto 22px;
   text-align:center;
 }
 
@@ -3201,16 +3201,17 @@ body:not(.button-glass-on) .preview-actions .preview-image-info-btn:hover{
   display:block;
   object-fit:cover;
 }
-  .public-share-header > p{
-  margin:24px 0 8px;
+.public-share-header > p{
+  margin:12px 0 0;
   color:rgba(255,255,255,0.66);
   font-size:15px;
 }
 
 .public-share-header h1{
-  margin:0;
-  font-size:clamp(36px,6vw,68px);
-  line-height:1.02;
+  margin:10px 0 0;
+  font-size:clamp(22px,2vw,28px);
+  line-height:1.2;
+  overflow-wrap:anywhere;
   letter-spacing:-0.04em;
 }
 
@@ -3271,10 +3272,11 @@ body:not(.button-glass-on) .preview-actions .preview-image-info-btn:hover{
   color:#fff;
 }
 
-.public-memory-card h2{
+.public-memory-copy > :is(h1,h2){
   margin:0 0 18px;
-  font-size:clamp(28px,4vw,48px);
-  line-height:1.05;
+  font-size:clamp(21px,1.8vw,26px);
+  line-height:1.2;
+  text-align:left;
   overflow-wrap:anywhere;
 }
 
@@ -3397,10 +3399,6 @@ body:not(.button-glass-on) .preview-actions .preview-image-info-btn:hover{
     width:38px;
     height:38px;
     font-size:15px;
-  }
-
-  .public-share-header > p{
-    margin-top:18px;
   }
 
   .public-memory-card{

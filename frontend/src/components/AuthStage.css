@@ -108,8 +108,8 @@
 }
 
 .auth-brand h1{
-  margin:1.8cqw auto 2.5cqw;
-  font:13.4cqw/1.05 var(--serif);
+  margin:10px auto;
+  font:clamp(26px, 8cqw, 36px)/1.12 var(--serif);
   letter-spacing:-.048em;
   word-spacing:.045em;
   white-space:nowrap;
@@ -213,7 +213,7 @@
 }
 
 .auth-panel h2{
-  font:clamp(2.25rem, 3.35vw, 2.95rem)/1.12 var(--serif);
+  font:clamp(1.5rem, 2.2vw, 1.9rem)/1.15 var(--serif);
   letter-spacing:-.04em;
   color:#fffaf6;
   outline:none;
@@ -416,7 +416,6 @@
   .auth-page{ --air:22px; }
   .auth-panel{ gap:18px; padding-block:30px 26px; }
   .auth-panel header{ margin-bottom:5px; }
-  .auth-panel h2{ font-size:2.4rem; }
   .auth-panel header p{ margin-top:7px; }
   .auth-input, .auth-panel .auth-submit{ min-height:50px; }
   .auth-panel .auth-input input{ height:46px; }
@@ -435,13 +434,11 @@
     gap:24px;
   }
   .auth-brand{ width:100%; }
-  .auth-brand h1{ font-size:12.3cqw; }
   .auth-brand header p{ font-size:.91rem; }
   .auth-brand .sample-timeline{ width:min(74%, 36vh); margin-top:22px; }
   .auth-brand .sample-prints{ height:47cqw; }
   .auth-brand .sample-years{ display:none; }
   .auth-panel{ padding-inline:clamp(20px, 6vw, 32px); border-radius:24px; }
-  .auth-panel h2{ font-size:clamp(1.95rem, 9vw, 2.45rem); }
   .auth-panel header p,.auth-switch{ font-size:.91rem; }
   .auth-label{ font-size:.89rem; }
   .auth-input{ margin-top:7px; }

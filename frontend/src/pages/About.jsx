@@ -111,21 +111,18 @@ export default function About(){
   return (
     <main className="about-page" aria-labelledby="about-title">
       <div className="about-sky">
-        <nav className="about-actions" aria-label="About">
+        <header className="about-actions">
           <Link to={state?.fromStartup ? "/welcome" : "/timeline"} replace>
             <ArrowLeft size={18} aria-hidden="true" />
             {state?.fromStartup ? "Back to welcome" : "Back to timeline"}
           </Link>
+          <h1 id="about-title">About Memory <em>Timeline</em></h1>
           <button type="button" aria-haspopup="dialog" onClick={()=>openMemory(0, true)}>
             <Play size={14} fill="currentColor" aria-hidden="true" />
             Play slideshow
           </button>
-        </nav>
-        <header className="about-intro">
-          <p className="about-kicker"><span>About</span></p>
-          <h1 id="about-title">Memory <em>Timeline</em></h1>
-          <p>A personal space to save your photos, tell their stories, and revisit the moments that matter.</p>
         </header>
+        <p className="about-intro">A personal space to save your photos, tell their stories, and revisit the moments that matter.</p>
         <PhotoTimeline onOpen={openMemory} />
       </div>
       <section className="about-features" aria-labelledby="about-features-title">

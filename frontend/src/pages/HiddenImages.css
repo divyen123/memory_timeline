@@ -19,10 +19,7 @@ body.light .private-library{
   padding:clamp(30px,5vh,68px) 0;
   color:var(--journal-text);
 }
-.private-library .hidden-entry .journal-title{
-  margin:clamp(20px,3.7vh,42px) auto 12px;
-  font-size:clamp(3.2rem,5.25vw,5.2rem);
-}
+.hidden-entry .hidden-art{ margin-bottom:clamp(20px,3.7vh,42px); }
 .hidden-entry > p{
   margin:0;
   font-size:clamp(.95rem,1.2vw,1.12rem);
@@ -206,8 +203,7 @@ body.light .hidden-entry > p,body.light .hidden-code > span:first-child{ color:v
   margin-block:-6px;
 }
 .hidden-entry[data-setup=true]{ padding-block:26px 14px; }
-.hidden-entry[data-setup=true] .hidden-art{ width:clamp(165px,26vh,264px); }
-.hidden-entry[data-setup=true] .journal-title{ margin-top:17px; }
+.hidden-entry[data-setup=true] .hidden-art{ width:clamp(165px,26vh,264px); margin-bottom:17px; }
 .hidden-entry[data-setup=true] .hidden-pin-form{ margin-top:22px; gap:15px; }
 .hidden-entry[data-setup=true] .hidden-digits i{ height:clamp(50px,6.9vh,66px); }
 .hidden-entry[data-setup=true] .hidden-back{ margin-top:9px; }
@@ -333,8 +329,6 @@ body.tile-card-shape-circle .private-library .small-memory-card-shell .private-m
   .private-library .private-tools .private-select{ width:auto; padding-inline:13px; }
 }
 @media (max-width:760px){
-  .private-library .hidden-entry .journal-title,.private-library .journal-title{ font-size:clamp(30px,9vw,54px); }
-  .private-library .journal-title i{ width:10vw; }
   .hidden-entry{ padding-block:30px; }
   .hidden-art{ width:clamp(206px,61vw,300px); }
   .hidden-entry > p{ font-size:1rem; width:min(360px,94%); }
@@ -378,14 +372,13 @@ body.tile-card-shape-circle .private-library .small-memory-card-shell .private-m
   .hidden-entry{ padding-block:23px 8px; }
   .hidden-art{ width:198px; }
   .hidden-entry[data-setup=true] .hidden-art{ width:145px; }
-  .private-library .hidden-entry .journal-title{ font-size:min(9vw,48px); margin-block:16px 9px; }
+  .hidden-entry .hidden-art{ margin-bottom:16px; }
   .hidden-entry .hidden-pin-form{ margin-top:18px; gap:15px; }
   .hidden-entry .hidden-back{ margin-top:8px; }
   .hidden-entry[data-setup=true] .hidden-pin-form{ margin-top:15px; gap:10px; }
 }
 @media (max-height:565px){
   .hidden-entry .hidden-art{ display:none; }
-  .private-library .hidden-entry .journal-title{ margin-top:0; }
 }
 @media (forced-colors:active){
   .hidden-digits:focus-within i[data-current=true]{ outline:3px solid Highlight; }

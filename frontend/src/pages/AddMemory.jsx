@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Bell, CalendarDays, ChevronDown, FolderOpen, Tag, X } from "lucide-react";
-import { JournalBackHeader, JournalPage, JournalTitle } from "../components/JournalPage";
+import { JournalBackHeader, JournalPage } from "../components/JournalPage";
 import { MAX_IMAGE_MB, MAX_MEMORY_IMAGES, savedPhotos, validateImages } from "../memoryPhotos";
 import MemoryPhotos from "../components/MemoryPhotos";
 import MemoryStory from "../components/MemoryStory";
@@ -364,11 +364,9 @@ function AddMemory({settings, darkMode, onToggleTheme}) {
 
   return (
     <PageTransition>
-      <JournalPage settings={settings} darkMode={darkMode} className="composer">
+      <JournalPage settings={settings} darkMode={darkMode} className="composer" title={isEditing ? "Edit memory" : "Add a memory"}>
         <JournalBackHeader darkMode={darkMode} onToggleTheme={onToggleTheme}
           disabled={isSubmitting} onBack={goBack} label={backLabel} />
-
-        <JournalTitle>{isEditing ? "Edit " : "Add a "}<em>memory</em></JournalTitle>
 
         <form aria-label={isEditing ? "Edit memory" : "Add a memory"} onSubmit={handleSubmit}
           aria-busy={isSubmitting} className="composer-form" data-stage={submitStage}>

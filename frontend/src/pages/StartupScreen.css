@@ -81,13 +81,13 @@
   position:relative;
   display:grid;
   justify-items:center;
-  gap:clamp(24px, 4.5vh, 52px);
+  gap:clamp(18px, 3vh, 28px);
   padding-bottom:7vh;
 }
 
 .startup-screen h1{
   margin:0;
-  font:clamp(44px, min(8vw, 14vh), 140px)/1.08 Georgia, "Times New Roman", serif;
+  font:clamp(26px, 5vw, 36px)/1.12 Georgia, "Times New Roman", serif;
   letter-spacing:-.04em;
   word-spacing:.05em;
   text-wrap:balance;
@@ -165,8 +165,6 @@
 }
 
 @media (max-width:600px) and (orientation:portrait){
-  .startup-screen h1{ font-size:min(18vw, 11vh); }
-  .startup-screen h1 em{ display:block; }
   .startup-timeline{ top:80%; height:10%; }
 }
 

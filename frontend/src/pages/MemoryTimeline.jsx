@@ -25,7 +25,7 @@ import { getAuthenticatedUserId } from "../auth";
 import { playAppSound } from "../sound";
 import { shareUrl } from "../share";
 
-import { JournalPage, JournalTitle, LibraryHeader } from "../components/JournalPage";
+import { JournalPage, LibraryHeader } from "../components/JournalPage";
 
 const VIEW_MODES = ["timeline", "calendar", "compact"];
 const VIEW_MODE_LABELS = {
@@ -1375,7 +1375,8 @@ function MemoryTimeline({gpu, onShowShortcuts, darkMode, onToggleTheme, onLogout
 
     <PageTransition>
 
-      <JournalPage settings={settings} darkMode={darkMode} className={privacy ? "timeline-private" : ""}>
+      <JournalPage settings={settings} darkMode={darkMode} className={privacy ? "timeline-private" : ""}
+        title={showFavorites ? "Favorites" : "Memories"}>
         {choosingAlbum && selection && (
           <MemoryAlbumsDialog selection={selection} onClose={()=>setChoosingAlbum(false)}
             onAdded={handleAddedToAlbum} />
@@ -1468,8 +1469,6 @@ function MemoryTimeline({gpu, onShowShortcuts, darkMode, onToggleTheme, onLogout
             )}
           </div>
         </LibraryHeader>
-
-        <JournalTitle>My <em>{showFavorites ? "favorites" : "memories"}</em></JournalTitle>
 
         <div className="journal-toolbar">
           <div className="journal-find">

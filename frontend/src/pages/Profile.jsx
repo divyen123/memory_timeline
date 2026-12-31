@@ -5,7 +5,7 @@ import {
   RotateCcw, ShieldCheck, Smartphone, UserRound
 } from "lucide-react";
 import PageTransition from "../components/PageTransition";
-import { JournalPage, JournalTitle, LibraryHeader } from "../components/JournalPage";
+import { JournalPage, LibraryHeader } from "../components/JournalPage";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
 import ProfileOverview from "../components/profile/ProfileOverview";
 import { Appearance, TimelinePreferences } from "../components/profile/Appearance";
@@ -100,11 +100,10 @@ export default function Profile({device, onLogout}){
 
   return (
     <PageTransition>
-      <JournalPage className="profile-journal" settings={settings} darkMode={dark}>
+      <JournalPage className="profile-journal" settings={settings} darkMode={dark} title="Profile & settings">
         <LibraryHeader active="settings" darkMode={dark} onLogout={onLogout}
           onToggleTheme={!saving && settings.animationBackgroundTheme === "static"
             ? ()=>change({defaultTheme:dark ? "light" : "dark"}) : undefined}/>
-        <JournalTitle>Profile <em>&amp; settings</em></JournalTitle>
         <div className="pf-layout">
           <nav className="pf-panel pf-nav" aria-label="Profile and settings">
             <div className="pf-device">{mobile ? <Smartphone/> : <Monitor/>}{mobile ? "Mobile" : "Desktop"} settings</div>

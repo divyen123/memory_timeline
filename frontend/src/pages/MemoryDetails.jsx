@@ -5,7 +5,7 @@ import {
   PencilLine, Pin, PinOff, Share2, Tag, Trash2
 } from "lucide-react";
 import { AlbumDialog, MemoryAlbumsDialog } from "../components/AlbumDialog";
-import { JournalBackHeader, JournalPage, JournalTitle } from "../components/JournalPage";
+import { JournalBackHeader, JournalPage } from "../components/JournalPage";
 import MemoryGallery from "../components/MemoryGallery";
 import PageTransition from "../components/PageTransition";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
@@ -20,15 +20,6 @@ function formatDate(value){
   return value && Number.isFinite(date.getTime()) ? date.toLocaleDateString("en-GB", {
     day:"numeric", month:"long", year:"numeric", timeZone:"UTC"
   }) : "";
-}
-
-function MemoryTitle({title}){
-  const split = title.lastIndexOf(" ");
-  return (
-    <JournalTitle>
-      {split > 0 && title.slice(0, split + 1)}<em>{title.slice(split + 1)}</em>
-    </JournalTitle>
-  );
 }
 
 function ShareMemory({memory, onClose}){
@@ -142,8 +133,8 @@ function MemoryStoryPanel({memory, hasPhotos, date, update, notify, onBack}){
   return (
     <>
       <article className="md-story" aria-labelledby="md-story-title">
-        <header>
-          <h2 id="md-story-title"><Feather aria-hidden="true"/>The story</h2>
+        <header data-long={memory.title?.length > 32}>
+          <h1 id="md-story-title"><Feather aria-hidden="true"/>{memory.title?.trim() || "Untitled memory"}</h1>
           <button type="button" className="md-pin" title={pinLabel} aria-label={pinLabel}
             disabled={Boolean(busy)} aria-pressed={Boolean(memory.pinned)} onClick={()=>toggle("pinned")}>
             {memory.pinned ? <PinOff/> : <Pin/>}
@@ -218,15 +209,11 @@ function DetailContent({id, onBack, notify}){
   }
   const hasPhotos = Boolean(getMemoryImageList(memory).length || getMemoryImageList(memory, "thumbnails").length);
   const date = formatDate(memory.date);
-  const title = memory.title?.trim() || "Untitled memory";
   return (
-    <div className="md-entry" data-long={title.length > 32}>
-      <MemoryTitle title={title}/>
-      <div className="md-spread" data-photos={hasPhotos}>
-        {hasPhotos && <MemoryGallery memory={memory} date={date}/>}
-        <MemoryStoryPanel memory={memory} hasPhotos={hasPhotos} date={date} onBack={onBack} notify={notify}
-          update={changes=>setMemory(old=>({...old, ...changes}))}/>
-      </div>
+    <div className="md-spread" data-photos={hasPhotos}>
+      {hasPhotos && <MemoryGallery memory={memory} date={date}/>}
+      <MemoryStoryPanel memory={memory} hasPhotos={hasPhotos} date={date} onBack={onBack} notify={notify}
+        update={changes=>setMemory(old=>({...old, ...changes}))}/>
     </div>
   );
 }

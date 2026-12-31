@@ -4,7 +4,7 @@ import { defaultSettings } from "../settings";
 import { folderInk as contrastInk } from "./albumAppearance";
 import "../pages/MemoryTimeline.css";
 
-export function JournalPage({settings, darkMode, className = "", children}){
+export function JournalPage({settings, darkMode, className = "", title, children}){
   const palette = darkMode ? "dark" : "light";
   const defaultSky = settings.animationBackgroundTheme === "static" &&
     ["Start","Middle","End"].every(stop=>settings[palette + "Gradient" + stop] === defaultSettings[palette + "Gradient" + stop]);
@@ -14,6 +14,7 @@ export function JournalPage({settings, darkMode, className = "", children}){
     <main className={("journal-page " + className).trim()} data-sky={defaultSky}
       data-custom-accent={accent !== defaultSettings.buttonBackgroundColor}
       style={{"--journal-custom-ink":contrastInk(accent)}}>
+      {title && <h1 className="visually-hidden">{title}</h1>}
       {children}
     </main>
   );
@@ -56,16 +57,6 @@ export function JournalBackHeader({darkMode, onToggleTheme, disabled, onBack, la
   );
 }
 
-export function JournalTitle({children}){
-  return (
-    <h1 className="journal-title">
-      <i aria-hidden="true" />
-      <span>{children}</span>
-      <i aria-hidden="true" />
-    </h1>
-  );
-}
-
 export function LibrarySort({label, value, onChange, children}){
   return (
     <div className="journal-sort">
@@ -78,25 +69,27 @@ export function LibrarySort({label, value, onChange, children}){
   );
 }
 
-export function LibraryHeader({active, onMemories, onFavorites, onAlbums, darkMode, onToggleTheme, onLogout, children}){
+export function LibraryHeader({active, heading, onMemories, onFavorites, onAlbums, darkMode, onToggleTheme, onLogout, children}){
   const navigate = useNavigate();
   return (
     <header className="journal-header">
       <JournalLogo />
-      <nav className="journal-tabs" aria-label="Your library">
-        <button type="button" aria-pressed={active === "memories"} title="Back to timeline"
-          onClick={onMemories || (()=>navigate("/timeline"))}>
-          <Images />Memories
-        </button>
-        <button type="button" aria-pressed={active === "favorites"}
-          onClick={onFavorites || (()=>navigate("/timeline", {state:{favorites:true}}))}>
-          <Heart />Favorites
-        </button>
-        <button type="button" aria-pressed={active === "albums"} onClick={onAlbums || (()=>navigate("/albums"))}>
-          <FolderOpen />Albums
-        </button>
-        <button type="button" aria-pressed={active === "trash"} onClick={()=>navigate("/trash")}><Trash2 />Trash</button>
-      </nav>
+      {heading ? <h1 className="journal-heading">{heading}</h1> : (
+        <nav className="journal-tabs" aria-label="Your library">
+          <button type="button" aria-pressed={active === "memories"} title="Back to timeline"
+            onClick={onMemories || (()=>navigate("/timeline"))}>
+            <Images />Memories
+          </button>
+          <button type="button" aria-pressed={active === "favorites"}
+            onClick={onFavorites || (()=>navigate("/timeline", {state:{favorites:true}}))}>
+            <Heart />Favorites
+          </button>
+          <button type="button" aria-pressed={active === "albums"} onClick={onAlbums || (()=>navigate("/albums"))}>
+            <FolderOpen />Albums
+          </button>
+          <button type="button" aria-pressed={active === "trash"} onClick={()=>navigate("/trash")}><Trash2 />Trash</button>
+        </nav>
+      )}
       <div className="journal-account">
         {children}
         <ThemeButton darkMode={darkMode} onToggleTheme={onToggleTheme} />

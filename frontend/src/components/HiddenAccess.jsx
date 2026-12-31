@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, LockKeyholeOpen } from "lucide-react";
 import { AlbumDialog } from "./AlbumDialog";
-import { JournalTitle } from "./JournalPage";
 import { createHidePinValue, hasStoredHidePin, isFourDigitHidePin, verifyHidePinValue } from "../pinPrivacy";
 import { saveSettings } from "../settings";
 import { updateAppearanceSettings } from "../services/api";
@@ -186,7 +185,6 @@ export default function HiddenAccess({settings, deviceProfile, onUnlock}){
   return (
     <div className="hidden-entry" data-setup={!saved}>
       <LockArtwork progress={pin.length} />
-      <JournalTitle>Hidden <em>images</em></JournalTitle>
       <p>{saved ? "Enter your four-digit PIN to view your hidden images." : "Create a four-digit PIN for your hidden images."}</p>
       <form onSubmit={submit} className="hidden-pin-form">
         <PinField inputRef={first} next={saved ? null : second} label={saved ? "4-digit PIN" : "New PIN"} value={pin}

@@ -112,20 +112,20 @@
 }
 
 .journey h1{
-  font:clamp(42px, 4.12vw, 61px)/1.06 var(--serif);
+  font:clamp(24px, 2.2vw, 32px)/1.15 var(--serif);
   color:#fffbf5;
   letter-spacing:-.044em;
   text-align:left;
+  text-wrap:balance;
   margin:0;
   overflow-wrap:anywhere;
   outline:none;
 }
 
-.journey-copy em{ display:block; }
 .journey-copy p{
   font-size:clamp(1rem, 1.23vw, 1.12rem);
   line-height:1.65;
-  margin-top:22px;
+  margin-top:14px;
   color:#e2e1f6;
   text-wrap:pretty;
 }
@@ -192,7 +192,7 @@
 }
 
 .journey-stop[aria-current] b{ --app-font-weight:650; color:#fff; }
-.journey-profile h1{ font-size:clamp(32px,3.15vw,46px); text-align:center; }
+.journey-profile h1{ text-align:center; }
 .journey-photo{ justify-content:center; gap:18px; }
 .journey-photo .photo-upload{ min-height:52px; padding:5px 20px; border-radius:16px; }
 .journey-photo img{ width:36px; height:36px; object-fit:cover; border-radius:50%; }
@@ -204,9 +204,6 @@
   .journey.auth-stage{ gap:18px; }
   .journey-stage .auth-panel{ padding-block:30px; gap:22px; }
   .journey-stage .journey-profile{ gap:15px; }
-  .journey-copy p{ margin-top:16px; }
-  .journey h1{ font-size:clamp(36px, 4.4vw, max(36px, 7.3vh)); }
-  .journey-profile h1{ font-size:clamp(32px, 3.15vw, 44px); }
   .journey-progress{ --arc:38px; }
 }
 
@@ -228,8 +225,7 @@
     padding-block:0;
   }
   .journey-stage .auth-panel{ width:100%; padding:26px; gap:21px; }
-  .journey-copy h1{ font-size:clamp(2.05rem, 9.7vw, 3rem); }
-  .journey-copy p{ font-size:.96rem; margin-top:14px; line-height:1.5; }
+  .journey-copy p{ font-size:.96rem; line-height:1.5; }
   .journey-tag{ font-size:.69rem; margin-bottom:16px; }
   .journey .journey-back{ height:50px; width:50px; }
   .journey-progress{ width:85%; margin:0 auto; --arc:19px; height:55px; }
@@ -242,11 +238,9 @@
 
 @media (max-width:920px) and (max-height:735px){
   .journey-stage .auth-panel{ padding:20px; gap:15px; }
-  .journey-copy h1{ font-size:2rem; }
   .journey-copy p{ font-size:.9rem; margin-top:10px; }
   .journey-tag{ margin-bottom:10px; }
   .journey-stage .journey-profile{ gap:12px; }
-  .journey-stage:has(.layout-preview) h1 em{ display:inline; }
 }
 
 @media (max-width:920px) and (max-height:650px){

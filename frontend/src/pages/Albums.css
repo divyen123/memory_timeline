@@ -253,29 +253,34 @@
   bottom:calc(50% - 19px);
 }
 
-.albums-page .album-heading .journal-title{
-  font-size:clamp(3.2rem,5.1vw,5rem);
-}
-.albums-page .album-heading .journal-title span{
-  max-width:min(80%, 965px);
-  white-space:normal;
-  text-align:center;
-  overflow-wrap:anywhere;
-  line-height:1.22;
-}
-.album-heading .journal-title em{ padding:0 .11em; box-decoration-break:clone; }
 .albums-page .journal-toolbar .album-return{ min-width:fit-content; }
 .albums-page .album-return svg{ transition:translate .3s; }
 .albums-page .album-return:hover svg{ translate:-3px 0; }
 .album-summary{
   display:flex;
+  flex:1;
+  min-width:0;
   align-items:center;
   gap:12px;
   margin-left:10px;
   color:var(--journal-soft);
 }
-.album-summary .album-counts{ font-size:.96rem; }
-.albums-page .album-summary .album-pencil{ width:36px; height:36px; border-radius:50%; }
+.album-summary .album-color-dot{ flex:none; }
+.album-summary > div{ min-width:0; }
+.album-summary h1{
+  margin:0 0 3px;
+  text-align:left;
+  color:var(--journal-text);
+  font:clamp(1.2rem,1.65vw,1.55rem)/1.15 var(--journal-font);
+  letter-spacing:-.025em;
+  overflow-wrap:anywhere;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+}
+.album-summary .album-counts{ font-size:.9rem; flex-wrap:wrap; row-gap:2px; }
+.albums-page .album-summary .album-pencil{ width:36px; height:36px; flex:none; border-radius:50%; }
 .albums-page .album-summary .album-pencil:is(:hover,:focus-visible){ background:var(--journal-hover); }
 .albums-page .album-summary .album-pencil svg{ width:17px; }
 .album-memories :is(.memory-photo-wrap,.small-memory-open-btn){ -webkit-touch-callout:none; }
@@ -318,11 +323,11 @@ body.tile-card-shape-circle .albums-page .small-memory-card-shell .album-memory-
   .album-folders{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px 5vw; }
   .albums-page .journal-toolbar.album-tools{ margin-bottom:29px; }
   .albums-page .journal-sort{ grid-row:2; grid-column:1 / 4; justify-self:start; }
-  .albums-page .album-heading .journal-title{ font-size:clamp(2rem,8.5vw,3.4rem); }
-  .albums-page .album-heading .journal-title span{ max-width:76%; }
-  .albums-page .album-detail-tools .album-summary{ grid-row:2; grid-column:1 / 4; gap:8px; margin:0; }
-  .albums-page .album-detail-tools .album-return{ grid-row:1; grid-column:1 / 3; }
-  .albums-page .album-detail-tools .journal-views{ grid-column:4; }
+  .albums-page .journal-toolbar.album-detail-tools{ grid-template-columns:minmax(0,1fr) auto auto; }
+  .albums-page .album-detail-tools .album-summary{ grid-row:2; grid-column:1 / 3; gap:8px; margin:0; }
+  .albums-page .album-detail-tools .album-return{ justify-self:start; }
+  .albums-page .album-detail-tools .journal-views{ grid-column:3; }
+  .albums-page .album-detail-tools .journal-new{ grid-column:2 / 4; }
   .album-summary .album-counts{ font-size:.87rem; }
   .album-folders[data-view=list] .album-jacket{ gap:15px; padding:11px 54px 11px 12px; }
   .album-folders[data-view=list] .album-leaves{ width:59px; height:52px; }

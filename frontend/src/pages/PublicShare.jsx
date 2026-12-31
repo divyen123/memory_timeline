@@ -71,7 +71,7 @@ function PublicShare() {
           <span>{ownerName}</span>
         </div>
         <p>{isAlbum ? "A collection of moments shared with you" : "A special moment shared with you"}</p>
-        <h1>{isAlbum ? `${share.category} Memories` : "Shared Memory"}</h1>
+        {isAlbum && <h1>{share.category} Memories</h1>}
       </header>
 
       <div className="public-share-grid">
@@ -91,7 +91,7 @@ function PublicShare() {
                     })}
                   </time>
                 </div>
-                <h2>{memory.title}</h2>
+                {isAlbum ? <h2>{memory.title}</h2> : <h1>{memory.title || "Shared memory"}</h1>}
                 <div
                   className="public-memory-description"
                   dangerouslySetInnerHTML={{__html: memory.description}}

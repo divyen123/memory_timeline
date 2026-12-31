@@ -18,11 +18,6 @@ body.light .journal-page.composer{
   color-scheme:light;
 }
 
-.composer.journal-page .journal-title{
-  margin:clamp(24px,4.5vh,58px) auto clamp(26px,4.3vh,48px);
-  font-size:clamp(3.6rem,5.2vw,5.05rem);
-}
-
 .composer-form{
   width:min(100%,1100px);
   margin:0 auto;
@@ -497,7 +492,6 @@ body.light .journal-page.composer{
 @media (max-height:840px) and (min-width:861px){
   .composer.journal-page{ --panel-gap:clamp(14px,2vh,17px); --field-height:clamp(44px,5.7vh,48px); --print-width:clamp(285px,45vh,375px); }
   .composer.journal-page .journal-header{ padding:14px 0; }
-  .composer.journal-page .journal-title{ font-size:clamp(3rem,7.8vh,3.85rem); margin:22px auto; }
   .composer-panel{ padding:24px 28px; }
   .composer-field{ gap:7px; }
   .composer .story-text{ height:71px; }
@@ -507,7 +501,6 @@ body.light .journal-page.composer{
   .composer.journal-page{ --print-width:320px; }
   .composer-spread{ grid-template-columns:100%; gap:28px; }
   .composer-form{ max-width:560px; }
-  .composer.journal-page .journal-title{ margin:24px auto 18px; font-size:clamp(2.4rem,8vw,3.3rem); }
   .proof-hint>span{ display:none; }
   .proof-hint u{ text-transform:capitalize; }
   .proof-notes{ margin-top:28px; }
@@ -515,7 +508,6 @@ body.light .journal-page.composer{
 }
 @media (max-width:560px){
   .composer.journal-page{ --print-width:min(76vw,300px); --panel-gap:17px; }
-  .composer.journal-page .journal-title{ font-size:10vw; }
   .composer-spread{ gap:21px; }
   .composer-panel{ padding:20px 16px; border-radius:22px; gap:var(--panel-gap) 12px; }
   .composer-field{ gap:7px; }

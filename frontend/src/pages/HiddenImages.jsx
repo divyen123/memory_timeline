@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { AlbumDialog } from "../components/AlbumDialog";
 import HiddenAccess from "../components/HiddenAccess";
-import { JournalPage, JournalTitle, LibraryHeader } from "../components/JournalPage";
+import { JournalPage, LibraryHeader } from "../components/JournalPage";
 import { JournalPhotoDialog, JournalStack } from "../components/JournalPhotoDialog";
 import JournalPrint from "../components/JournalPrint";
 import MemoryTile from "../components/MemoryTile";
@@ -238,7 +238,6 @@ function HiddenGallery({initialView, onLock}){
 
   return (
     <>
-      <JournalTitle>Hidden <em>images</em></JournalTitle>
       {message && <div className="toast" role="status">{message}</div>}
       <div className="journal-toolbar private-tools">
         {!!memories.length && (
@@ -337,6 +336,7 @@ function HiddenGallery({initialView, onLock}){
 }
 
 export default function HiddenImages({settings, status, onRetry, deviceProfile, darkMode, onToggleTheme, onLogout}){
+  const navigate = useNavigate();
   const [openedWith, setOpenedWith] = useState(null);
   const unlocked = status === "ready" && !!openedWith && openedWith === settings.hidePasswordValue;
   useEffect(()=>{
@@ -352,7 +352,13 @@ export default function HiddenImages({settings, status, onRetry, deviceProfile, 
   return (
     <PageTransition>
       <JournalPage className="private-library" settings={settings} darkMode={darkMode}>
-        <LibraryHeader darkMode={darkMode} onToggleTheme={onToggleTheme} onLogout={onLogout} />
+        <LibraryHeader heading={<>Hidden <em>images</em></>} darkMode={darkMode} onToggleTheme={onToggleTheme} onLogout={onLogout}>
+          {(unlocked || status === "error") && (
+            <button type="button" aria-label="Back to memories" title="Back to memories" onClick={()=>navigate("/timeline")}>
+              <ArrowLeft />
+            </button>
+          )}
+        </LibraryHeader>
         {status === "error" ? (
           <HiddenNotice settingsError error="Check your connection and try again." onRetry={onRetry} />
         ) : status === "loading" ? <p className="private-loading" role="status">Loading settings…</p> : unlocked ? (

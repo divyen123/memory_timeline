@@ -5,7 +5,7 @@ import {
   RotateCcw, Search, SquareCheckBig, Trash2, X
 } from "lucide-react";
 import PageTransition from "../components/PageTransition";
-import { JournalPage, JournalTitle, LibraryHeader, LibrarySort } from "../components/JournalPage";
+import { JournalPage, LibraryHeader, LibrarySort } from "../components/JournalPage";
 import JournalPrint from "../components/JournalPrint";
 import { TrashConfirmation, TrashPreview } from "../components/TrashDialogs";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
@@ -171,9 +171,8 @@ export default function Trash({settings, darkMode, onToggleTheme, onLogout}){
 
   return (
     <PageTransition>
-      <JournalPage settings={settings} darkMode={darkMode} className={"trash-page" + (selected ? " selecting" : "")}>
+      <JournalPage settings={settings} darkMode={darkMode} title="Trash" className={"trash-page" + (selected ? " selecting" : "")}>
         <LibraryHeader active="trash" darkMode={darkMode} onToggleTheme={onToggleTheme} onLogout={onLogout} />
-        <JournalTitle><em>Trash</em></JournalTitle>
         {message && <div className="toast" role="status">{message}</div>}
         {!!items.length && !error && (
           <>

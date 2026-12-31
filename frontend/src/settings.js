@@ -23,7 +23,6 @@ export const defaultSettings = {
   timelineCardBlur:false,
   topButtonsPosition:"right",
   topButtonsIconStyle:"circle",
-  topButtonsSize:50,
   toolbarIconStyle:"box",
   toolbarIconSize:24,
   toolbarButtonStretch:1,
@@ -125,6 +124,7 @@ const ANIMATION_BACKGROUND_THEMES = ["static", "liquidAther", "ferrofluid", "dar
 export const normalizeSettings = (settings = {}) => {
   const normalizedInput = {...settings};
   delete normalizedInput.backgroundNotificationsEnabled;
+  delete normalizedInput.topButtonsSize;
 
   const animationBackgroundTheme = ANIMATION_BACKGROUND_THEMES.includes(normalizedInput.animationBackgroundTheme)
     ? normalizedInput.animationBackgroundTheme
@@ -151,7 +151,6 @@ export const normalizeSettings = (settings = {}) => {
       36,
       Math.max(0, numberOrDefault(normalizedInput.cardBorderRadius, defaultSettings.cardBorderRadius))
     ),
-    topButtonsSize:numberOrDefault(normalizedInput.topButtonsSize, defaultSettings.topButtonsSize),
     toolbarIconSize:Math.min(
       34,
       Math.max(16, numberOrDefault(normalizedInput.toolbarIconSize, defaultSettings.toolbarIconSize))

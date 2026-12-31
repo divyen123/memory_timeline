@@ -172,7 +172,6 @@ function App(){
     document.documentElement.style.setProperty("--app-font-weight", settings.fontWeight || "normal");
     document.documentElement.style.setProperty("--app-font-family", FONT_FAMILY_MAP[settings.fontStyle] || FONT_FAMILY_MAP.normal);
     document.documentElement.style.setProperty("--app-font-style", settings.fontStyle === "italic" ? "italic" : "normal");
-    document.documentElement.style.setProperty("--top-action-size", `${settings.topButtonsSize || 50}px`);
     const toolbarIconSize = settings.toolbarIconSize || 24;
     const toolbarButtonSize = Math.min(76, Math.max(38, Math.round(toolbarIconSize * 2.25)));
     const toolbarStretch = settings.toolbarButtonStretch ?? 1;

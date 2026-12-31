@@ -122,7 +122,6 @@ const SETTINGS_KEYS = new Set([
   "timelineCardBlur",
   "topButtonsPosition",
   "topButtonsIconStyle",
-  "topButtonsSize",
   "toolbarIconStyle",
   "toolbarIconSize",
   "toolbarButtonStretch",
@@ -681,6 +680,7 @@ app.get("/api/profile/settings/:profile", authMiddleware, async(req,res)=>{
 
     const profileSettings = {...(user.settingsProfiles?.[profile] || {})};
     delete profileSettings.backgroundNotificationsEnabled;
+    delete profileSettings.topButtonsSize;
     const alternateProfile = profile === "mobile" ? "desktop" : "mobile";
     const alternateSettings = user.settingsProfiles?.[alternateProfile] || {};
     const sharedReminderSettings = Object.fromEntries(
@@ -788,6 +788,7 @@ app.put("/api/profile/settings/:profile", authMiddleware, async(req,res)=>{
     SETTINGS_PROFILE_KEYS.forEach((profileKey)=>{
       nextProfiles[profileKey] = {...(nextProfiles[profileKey] || {})};
       delete nextProfiles[profileKey].backgroundNotificationsEnabled;
+      delete nextProfiles[profileKey].topButtonsSize;
     });
 
     if(hasHideSettingsUpdate){

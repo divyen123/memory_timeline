@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultSettings } from "../src/settings.js";
+import { defaultSettings, normalizeSettings } from "../src/settings.js";
 import { preferencesOnly, readBackup } from "../src/profilePreferences.js";
 
 test("saving, resetting and exporting preferences leave security controls alone", ()=>{
@@ -23,6 +23,15 @@ test("restoring legacy backups imports preferences and reminder keys only", ()=>
   assert.deepEqual(settings, {...preferencesOnly(defaultSettings), defaultTheme:"dark"});
   assert.deepEqual(reminders, [["memory-reminder-abc","seen"]]);
   assert.equal(readBackup({cardBorderRadius:0}).settings.cardBorderRadius, 0);
+});
+
+test("older profiles and backups keep button placement and style but drop the retired size", ()=>{
+  const legacy = {topButtonsSize:78, topButtonsPosition:"left", topButtonsIconStyle:"soft"};
+  for(const settings of [normalizeSettings(legacy), readBackup(legacy).settings]){
+    assert.equal(Object.hasOwn(settings, "topButtonsSize"), false);
+    assert.equal(settings.topButtonsPosition, "left");
+    assert.equal(settings.topButtonsIconStyle, "soft");
+  }
 });
 
 test("an invalid backup cannot silently reset the user's settings", ()=>{

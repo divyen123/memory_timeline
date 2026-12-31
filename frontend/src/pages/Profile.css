@@ -346,7 +346,7 @@ body.timeline-card-blur :is(.pf-prints img,.pf-sample img){ filter:blur(13px); s
   .pf-panel summary svg{ transition:rotate var(--pf-expand); }
   @supports selector(details::details-content) and (transition-behavior:allow-discrete){
     .pf-panel summary{ transition:margin-bottom var(--pf-expand); }
-    details.pf-panel > .pf-grid{ min-height:0; }
+    details.pf-panel > :is(.pf-grid,.pf-stack){ min-height:0; }
     details.pf-panel::details-content{
       display:grid;
       grid-template-rows:0fr;

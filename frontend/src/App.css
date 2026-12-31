@@ -31,6 +31,7 @@
   --timeline-dot-center:#fff7fb;
   --timeline-header-fade:opacity 200ms ease-out, visibility 200ms linear;
   --adaptive-icon-color:white;
+  --top-action-size:42px;
   --toolbar-icon-font-size:24px;
   --toolbar-button-size:54px;
   --toolbar-button-stretch:1;
@@ -4124,9 +4125,7 @@ body.light .days-counter{
   .toggle-btn,
   .logout-btn,
   .reminder-icon-btn{
-    width:46px;
-    height:46px;
-    min-height:46px;
+    min-height:var(--top-action-size);
     font-size:20px;
   }
 
@@ -4155,16 +4154,9 @@ body.light .days-counter{
     overflow:auto;
   }
 
-  :root{
-    --top-action-size:38px;
-  }
-
   .top-buttons .toggle-btn,
   .top-buttons .logout-btn,
   .reminder-icon-btn{
-    width:38px;
-    height:38px;
-    min-height:38px;
     padding:0;
     display:flex;
     align-items:center;
@@ -4469,10 +4461,6 @@ select{
 }
 
 @media (max-width:760px){
-  :root{
-    --mobile-action-size:38px;
-  }
-
   body{
     min-height:100dvh;
     background-size:cover;
@@ -4503,9 +4491,6 @@ select{
   .toggle-btn,
   .logout-btn,
   .reminder-icon-btn{
-    width:var(--mobile-action-size);
-    height:var(--mobile-action-size);
-    min-height:var(--mobile-action-size);
     padding:0;
     display:flex;
     align-items:center;
@@ -4590,16 +4575,16 @@ select{
 
   .reminder-menu{
     top:max(12px, env(safe-area-inset-top));
-    right:calc(26px + var(--mobile-action-size) + var(--mobile-action-size));
+    right:calc(26px + 2 * var(--top-action-size));
   }
 
   body.top-actions-left .reminder-menu{
-    left:calc(26px + var(--mobile-action-size) + var(--mobile-action-size));
+    left:calc(26px + 2 * var(--top-action-size));
     right:auto;
   }
 
   .timeline-container{
-    padding-top:calc(var(--mobile-action-size) + 4px);
+    padding-top:calc(var(--top-action-size) + 4px);
   }
 
   .timeline-title{
@@ -6317,11 +6302,11 @@ body.animated-background-theme.top-actions-left .reminder-menu{
 }
 @media (max-width:760px){
   body.animated-background-theme .reminder-menu{
-    right:calc(12px + var(--mobile-action-size) + 2px) !important;
+    right:calc(12px + var(--top-action-size) + 2px) !important;
   }
 
   body.animated-background-theme.top-actions-left .reminder-menu{
-    left:calc(12px + var(--mobile-action-size) + 2px) !important;
+    left:calc(12px + var(--top-action-size) + 2px) !important;
     right:auto !important;
   }
 

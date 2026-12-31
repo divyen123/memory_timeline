@@ -39,7 +39,7 @@ export function Slider({label, value, onChange, min, max, step=1, unit="px", dis
 export function Options({label, value, options, onChange, disabled, previews=false}){
   return (
     <div className="pf-field">
-      <span>{label}</span>
+      <span className="pf-heading">{label}{previews && <span>Live preview</span>}</span>
       <div className={previews ? "pf-themes" : "pf-options"} role="group" aria-label={label}>
         {options.map(({id, title, icon:Icon, background})=>(
           <button type="button" key={id} disabled={disabled} aria-pressed={value === id}

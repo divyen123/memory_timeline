@@ -62,21 +62,23 @@ export function Appearance({settings, change, mobile}){
   const animated = settings.animationBackgroundTheme !== "static";
   return (
     <>
-      <div className="pf-panel pf-stack">
-        <div className="pf-heading"><h2>Appearance</h2><span>Live preview</span></div>
-        <Options label="Default theme" {...field("defaultTheme")} disabled={animated} previews
-          options={[
-            {id:"light", title:"Light", icon:Sun, background:customSky("light",settings)},
-            {id:"dark", title:"Dark", icon:Moon, background:customSky("dark",settings)}
-          ]}/>
-        <Choice label="Background" {...field("animationBackgroundTheme")}
-          options={Object.fromEntries(ANIMATED_BACKGROUND_OPTIONS.map(item=>[item.value,item.label]))}/>
-        {animated ? <p>Animated backgrounds use dark mode. Select the static theme to change colors.</p> : (
-          <div className="pf-grid">
-            {["light","dark"].map(theme=><Palette key={theme} {...{theme, settings, change, mobile}}/>)}
-          </div>
-        )}
-      </div>
+      <details className="pf-panel">
+        <summary>Theme &amp; background<ChevronDown/></summary>
+        <div className="pf-stack">
+          <Options label="Default theme" {...field("defaultTheme")} disabled={animated} previews
+            options={[
+              {id:"light", title:"Light", icon:Sun, background:customSky("light",settings)},
+              {id:"dark", title:"Dark", icon:Moon, background:customSky("dark",settings)}
+            ]}/>
+          <Choice label="Background" {...field("animationBackgroundTheme")}
+            options={Object.fromEntries(ANIMATED_BACKGROUND_OPTIONS.map(item=>[item.value,item.label]))}/>
+          {animated ? <p>Animated backgrounds use dark mode. Select the static theme to change colors.</p> : (
+            <div className="pf-grid">
+              {["light","dark"].map(theme=><Palette key={theme} {...{theme, settings, change, mobile}}/>)}
+            </div>
+          )}
+        </div>
+      </details>
 
       <details className="pf-panel">
         <summary>Typography<ChevronDown/></summary>
@@ -97,7 +99,6 @@ export function Appearance({settings, change, mobile}){
           <Slider label="Button transparency" {...field("buttonGlassAlpha")} min={.08} max={.55} step={.01} unit="%"/>
           <Choice label="Top buttons placement" {...field("topButtonsPosition")} options={{right:"Right",left:"Left"}}/>
           <Choice label="Top buttons icon style" {...field("topButtonsIconStyle")} options={icons}/>
-          {!mobile && <Slider label="Top buttons size" {...field("topButtonsSize")} min={42} max={78} step={2}/>}
           <Choice label="Timeline icons style" {...field("toolbarIconStyle")} options={{...icons, separate:"Separate",pill:"Rounded pill"}}/>
           <label className="pf-toggle">Button background color
             <input type="color" value={settings.buttonBackgroundColor} onChange={e=>change({buttonBackgroundColor:e.target.value})}/>

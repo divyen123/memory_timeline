@@ -201,8 +201,9 @@ body.top-actions-left .journal-account{ order:-1; }
 body.top-actions-left .journal-logo{ order:2; }
 
 .journal-page .journal-account button:not(.reminder-popover *){
-  width:clamp(36px, calc(var(--top-action-size) * .8), 54px);
-  aspect-ratio:1;
+  flex:none;
+  width:var(--top-action-size);
+  height:var(--top-action-size);
   border-radius:50%;
   color:var(--journal-soft);
   background:var(--journal-hover);
@@ -575,7 +576,6 @@ body.tile-card-shape-circle .journal-page .small-container-memory :is(.small-mem
 @media (max-width:1090px){
   .journal-header{ --header-padding:10px; row-gap:4px; }
   .journal-header:has(.journal-tabs){ flex-wrap:wrap; padding-bottom:0; }
-  .journal-page .journal-account button:not(.reminder-popover *){ width:38px; }
   .journal-page .journal-tabs{ order:3; width:100%; justify-content:center; gap:4vw; }
   .journal-tabs button[aria-pressed=true]::after{ bottom:-2px; }
   .journal-page .journal-toolbar .journal-tool span{ display:none; }
@@ -626,7 +626,7 @@ body.tile-card-shape-circle .journal-page .small-container-memory :is(.small-mem
 @media (max-width:560px){
   .journal-page .journal-header .journal-logo{ font-size:clamp(18px, 5.1vw, 26px); }
   .journal-account{ gap:3px; }
-  .journal-page .journal-account button:not(.reminder-popover *){ width:36px; border:none; background:transparent; }
+  .journal-page .journal-account button:not(.reminder-popover *){ border:none; background:transparent; }
   .journal-page .journal-account svg{ width:20px; height:20px; }
   .journal-page .journal-tabs{ justify-content:space-between; gap:0; }
   .journal-page .journal-tabs button{ min-height:38px; padding:0 3px; font-size:min(.86rem,4.55vw); gap:5px; }
@@ -640,6 +640,9 @@ body.tile-card-shape-circle .journal-page .small-container-memory :is(.small-mem
   body.card-size-small .journal-page{ --print-gap:10px; }
 }
 @media (max-width:425px){
+  .journal-header{ column-gap:4px; }
+  .journal-account{ gap:0; }
+  .journal-page .journal-header .journal-logo{ font-size:4.9vw; }
   .journal-page .journal-toolbar .journal-tool{ padding:0 9px; font-size:min(.89rem,3.8vw); }
 }
 @media (max-width:390px){
@@ -649,8 +652,6 @@ body.tile-card-shape-circle .journal-page .small-container-memory :is(.small-mem
 @media (max-width:360px){
   .journal-page .journal-toolbar .journal-find input::placeholder{ font-size:.86rem; }
   .journal-page .journal-logo svg{ display:none; }
-  .journal-account{ gap:0; }
-  .journal-page .journal-account button:not(.reminder-popover *){ width:32px; }
   .journal-page .journal-toolbar .journal-tool span{ display:none; }
   .journal-page .journal-toolbar .journal-tool{ width:43px; }
   .journal-page .journal-toolbar .journal-new{ padding:0 9px; }

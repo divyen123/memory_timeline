@@ -40,16 +40,18 @@ function getFacePosition(face, image) {
   return `${Math.min(92, Math.max(8, x)).toFixed(1)}% ${Math.min(92, Math.max(8, y)).toFixed(1)}%`;
 }
 
-function SmartImage({ src, alt, className = "", style, loading = "lazy", decoding = "async", detectFaces = true, onLoad, onBlobReady, onPositionReady, ...props }) {
+function SmartImage({ src, alt, className = "", style, loading = "lazy", decoding = "async", detectFaces = true, onLoad, onError, onBlobReady, onPositionReady, ...props }) {
   const [objectPosition, setObjectPosition] = useState(facePositionCache.get(src) || "50% 35%");
   const [authenticatedImage, setAuthenticatedImage] = useState({src:"", url:""});
   const [visibleAuthenticatedSrc, setVisibleAuthenticatedSrc] = useState("");
   const imageRef = useRef(null);
   const onBlobReadyRef = useRef(onBlobReady);
+  const onErrorRef = useRef(onError);
 
   useEffect(()=>{
     onBlobReadyRef.current = onBlobReady;
-  }, [onBlobReady]);
+    onErrorRef.current = onError;
+  }, [onBlobReady, onError]);
 
   useEffect(()=>{
     if(!requiresAuthenticatedImageFetch(src) || loading === "eager"){
@@ -92,9 +94,10 @@ function SmartImage({ src, alt, className = "", style, loading = "lazy", decodin
           setAuthenticatedImage({src, url});
         }
       })
-      .catch(()=>{
+      .catch(error=>{
         if(active){
           setAuthenticatedImage({src, url:""});
+          onErrorRef.current?.(error);
         }
       });
 
@@ -173,6 +176,7 @@ function SmartImage({ src, alt, className = "", style, loading = "lazy", decodin
         objectPosition
       }}
       onLoad={handleLoad}
+      onError={onError}
       {...props}
     />
   );

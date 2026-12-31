@@ -87,6 +87,8 @@ function App(){
 
   const [deviceProfile,setDeviceProfile] = useState(()=>getDeviceProfile());
   const [settings,setSettings] = useState(()=>loadSettings(deviceProfile));
+  const [hiddenSettingsStatus,setHiddenSettingsStatus] = useState("loading");
+  const [settingsRetry,setSettingsRetry] = useState(0);
   const [showLogoutConfirm,setShowLogoutConfirm] = useState(false);
   const [loggingOut,setLoggingOut] = useState(false);
   const [showShortcuts,setShowShortcuts] = useState(false);
@@ -104,14 +106,14 @@ function App(){
 
   const navigate = useNavigate();
   const location = useLocation();
-  const showTopButtons = location.pathname === "/timeline" && startupStatus === "open";
+  const isAlbumsPage = location.pathname === "/albums" || location.pathname.startsWith("/albums/");
+  const showTopButtons = (isAlbumsPage || ["/timeline", "/trash", "/hide-image", "/profile"].includes(location.pathname)) && startupStatus === "open";
   const showLogout = authenticatedUserId && showTopButtons;
   const authPages = ["/", "/forgot-password"];
   const isAuthPage = authPages.includes(location.pathname);
   const isPublicSharePage = location.pathname.startsWith("/share/");
   const isStartupPage = location.pathname === "/welcome" ||
     (location.pathname === "/about" && location.state?.fromStartup === true);
-  const isAlbumsPage = location.pathname === "/albums" || location.pathname.startsWith("/albums/");
   const showSharedReminder = !isAuthPage && !isPublicSharePage && !isAlbumsPage &&
     !["/timeline", "/about", "/hide-image"].includes(location.pathname);
   const sparkColor = darkMode ? "#fff7fb" : (settings.buttonBackgroundColor || "#ff4b7d");
@@ -331,9 +333,13 @@ function App(){
           startupScreenEnabled
         }, deviceProfile));
       })
+      .then(()=>{
+        if(active && location.pathname === "/hide-image"){ setHiddenSettingsStatus("ready"); }
+      })
       .catch(()=>{
         // If settings cannot be verified, keep memory content behind the welcome screen.
         if(active){
+          if(location.pathname === "/hide-image"){ setHiddenSettingsStatus("error"); }
           setStartup(current=>current?.userId === authenticatedUserId ? current : {
             userId:authenticatedUserId, status:"locked"
           });
@@ -342,8 +348,9 @@ function App(){
 
     return ()=>{
       active = false;
+      if(location.pathname === "/hide-image"){ setHiddenSettingsStatus("loading"); }
     };
-  },[deviceProfile, location.pathname, authenticatedUserId, isAuthPage]);
+  },[deviceProfile, location.pathname, authenticatedUserId, isAuthPage, settingsRetry]);
 
   useEffect(()=>{
     if(!revealingTimeline){ return undefined; }
@@ -460,35 +467,6 @@ function App(){
       </div>
       {!isAuthPage && <AnimatedBackground theme={animationBackgroundTheme} />}
 
-      {/* BUTTON GROUP */}
-
-  {showTopButtons && (
-  <div className="top-buttons">
-
-  {isStaticBackgroundTheme && (
-  <button
-    className="toggle-btn"
-    onClick={toggleTheme}
-    title={darkMode ? "Use light theme" : "Use dark theme"}
-    aria-label={darkMode ? "Use light theme" : "Use dark theme"}
-  >
-    {darkMode ? "\u2600" : "\u263E"}
-  </button>
-  )}
-
-  {showLogout && (
-    <button
-      className="logout-btn"
-      onClick={requestLogout}
-      title="Log out"
-      aria-label="Log out"
-    >
-      {"\uD83D\uDD13"}
-    </button>
-  )}
-
-</div>
-  )}
       {showSharedReminder && !isStartupPage && startupStatus === "open" && <ReminderWidget showTrigger={false} />}
       {showLogoutConfirm && !loggingOut && (
         <div
@@ -553,15 +531,28 @@ function App(){
 
         <Route element={<ProtectedRoute><StartupGate status={startupStatus} /></ProtectedRoute>}>
           <Route path="/welcome" element={<StartupScreen onViewMemories={openStartupMemories} />} />
-          <Route path="/add" element={<AddMemory />} />
-          <Route path="/timeline" element={<MemoryTimeline gpu={gpu} onShowShortcuts={()=>setShowShortcuts(true)} />} />
-          <Route path="/albums" element={<Albums />} />
-          <Route path="/albums/:id" element={<Albums />} />
+          <Route path="/add" element={<AddMemory settings={settings} darkMode={darkMode}
+            onToggleTheme={isStaticBackgroundTheme ? toggleTheme : undefined} />} />
+          <Route path="/timeline" element={<MemoryTimeline
+            gpu={gpu} onShowShortcuts={()=>setShowShortcuts(true)} darkMode={darkMode}
+            onToggleTheme={isStaticBackgroundTheme && showTopButtons ? toggleTheme : undefined}
+            onLogout={showLogout ? requestLogout : undefined} />} />
+          <Route path="/albums/:id?" element={<Albums settings={settings} darkMode={darkMode}
+            onToggleTheme={isStaticBackgroundTheme && showTopButtons ? toggleTheme : undefined}
+            onLogout={showLogout ? requestLogout : undefined} />} />
           <Route path="/about" element={<About />} />
-          <Route path="/memory/:id" element={<MemoryDetails />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/trash" element={<Trash />} />
-          <Route path="/hide-image" element={<HiddenImages />} />
+          <Route path="/memory/:id" element={<MemoryDetails settings={settings} darkMode={darkMode}
+            onToggleTheme={isStaticBackgroundTheme ? toggleTheme : undefined} />} />
+          <Route path="/profile" element={<Profile key={authenticatedUserId + deviceProfile} device={deviceProfile}
+            onLogout={showLogout ? requestLogout : undefined} />} />
+          <Route path="/trash" element={<Trash settings={settings} darkMode={darkMode}
+            onToggleTheme={isStaticBackgroundTheme && showTopButtons ? toggleTheme : undefined}
+            onLogout={showLogout ? requestLogout : undefined} />} />
+          <Route path="/hide-image" element={<HiddenImages key={authenticatedUserId + deviceProfile}
+            settings={settings} status={hiddenSettingsStatus} deviceProfile={deviceProfile} darkMode={darkMode}
+            onRetry={()=>setSettingsRetry(current=>current+1)}
+            onToggleTheme={isStaticBackgroundTheme && showTopButtons && hiddenSettingsStatus === "ready" ? toggleTheme : undefined}
+            onLogout={showLogout ? requestLogout : undefined} />} />
         </Route>
 
       </Routes>

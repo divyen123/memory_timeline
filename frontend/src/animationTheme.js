@@ -1,6 +1,6 @@
 export const memoryTheme = {
   appName: "Memory Timeline",
-  tagline: "Keep every special moment beautifully organized in one place.",
+  tagline: "Your story, one moment at a time.",
   colors: {
     coral: "#FF2D6E",
     coralSoft: "#FF4B7D",

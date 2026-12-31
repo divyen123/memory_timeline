@@ -1,0 +1,86 @@
+.container:has(> .login-intro-overlay){
+  --adaptive-icon-color:white;
+  padding:0;
+  max-width:none;
+  background:#080b20;
+}
+
+.login-intro-overlay{
+  touch-action:pan-y pinch-zoom;
+}
+
+.intro-controls{
+  position:absolute;
+  z-index:10;
+  inset-inline:clamp(18px, 4vw, 80px);
+  top:calc(clamp(12px, 4vh, 46px) + env(safe-area-inset-top,0px) + env(titlebar-area-height,0px));
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  pointer-events:none;
+}
+
+.login-intro-overlay .intro-controls button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  width:auto;
+  height:44px;
+  min-height:44px;
+  padding:0 18px;
+  border-radius:100px;
+  border:1px solid #d4ccff42;
+  color:#f4f2ff;
+  font:500 15px/1 "Segoe UI", Arial, sans-serif;
+  background:#c9c8ff0d;
+  box-shadow:none;
+  backdrop-filter:none;
+  transform:none;
+  pointer-events:auto;
+  transition:background-color .2s, border-color .2s;
+}
+
+.login-intro-overlay .intro-controls button:hover{
+  background-color:#d9cdff25;
+  border-color:#e8dfff7d;
+}
+
+.login-intro-overlay button:focus-visible{
+  outline:2px solid white;
+  outline-offset:4px;
+}
+
+.login-intro-overlay .intro-controls .intro-playback{
+  position:relative;
+  width:44px;
+  padding:0;
+}
+
+.intro-progress{
+  position:absolute;
+  width:48px;
+  height:48px;
+  rotate:-90deg;
+  color:#e2c4ff;
+}
+
+.intro-skip svg{ transition:translate .24s ease; }
+.intro-skip:hover svg{ translate:3px 0; }
+
+@media (max-aspect-ratio: 1/1){
+  .intro-controls{
+    top:auto;
+    bottom:max(2.2dvh, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-height:480px){
+  .login-intro-overlay .intro-controls button{ font-size:13px; padding-inline:13px; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .login-intro-overlay .intro-controls button, .intro-skip svg{ transition:none; }
+  .intro-skip:hover svg{ translate:none; }
+  .intro-progress{ display:none; }
+}

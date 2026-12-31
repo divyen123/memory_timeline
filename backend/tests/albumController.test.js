@@ -16,6 +16,61 @@ const response = ()=>({
   json(body){ this.body = body; return this; }
 });
 
+function captureAlbumList(t){
+  const queries = {};
+  t.mock.method(Album.Query.prototype, "exec", async function(){
+    queries[this.op] = {filter:mongoose.sanitizeFilter(this.getFilter()), options:this.getOptions()};
+    return this.op === "countDocuments" ? 31 : [];
+  });
+  return async query=>{
+    const res = response();
+    await albums.list({user:{userId}, query}, res);
+    assert.equal(res.statusCode, 200);
+    return {...queries, body:res.body};
+  };
+}
+
+test("album search matches literal names case-insensitively and scopes both queries to the user", async t=>{
+  const list = captureAlbumList(t);
+  const {find, countDocuments, body} = await list({search:"  a+b (2025) [.*]  ", page:"2", limit:"15"});
+  assert.deepEqual(find.filter, countDocuments.filter);
+  assert.equal(find.filter.userId, userId);
+  assert.match("Trip A+B (2025) [.*]", find.filter.name);
+  assert.doesNotMatch("Trip aaab 2025 .", find.filter.name);
+  assert.equal(find.options.skip, 15);
+  assert.equal(find.options.limit, 15);
+  assert.deepEqual(body, {albums:[], page:2, hasMore:true});
+});
+
+test("album search caps the query at 80 characters and ignores blank or non-string values", async t=>{
+  const list = captureAlbumList(t);
+  const name = "a".repeat(80);
+  const {find} = await list({search:" " + name + "extra"});
+  assert.match(name, find.filter.name);
+  assert.doesNotMatch(name.slice(1), find.filter.name);
+  for(const search of ["  ", ["a"], {$ne:null}]){
+    const {find, countDocuments} = await list({search});
+    assert.deepEqual(find.filter, {userId});
+    assert.deepEqual(countDocuments.filter, {userId});
+  }
+});
+
+test("album sorting is applied before pagination and defaults to newest first", async t=>{
+  const list = captureAlbumList(t);
+  for(const [sort, expected] of [
+    ["alphabetical", {nameKey:1}],
+    ["oldest", {createdAt:1, _id:1}],
+    ["unknown", {createdAt:-1, _id:-1}],
+    [undefined, {createdAt:-1, _id:-1}]
+  ]){
+    const {find, body} = await list({page:2, sort});
+    assert.deepEqual(find.options.sort, expected);
+    assert.equal(find.options.skip, 24);
+    assert.equal(find.options.limit, 24);
+    assert.equal(body.hasMore, false);
+  }
+});
+
 test("creating an album trims its name and starts empty", async(t)=>{
   t.mock.method(Album, "create", async (data)=>{ assert.equal(data.nameKey, "family"); return {_id:albumId, ...data}; });
   const res = response();

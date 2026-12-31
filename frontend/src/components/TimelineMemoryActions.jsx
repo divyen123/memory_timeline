@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { AlbumDialog } from "./AlbumDialog";
 
 const icons = {
+  details:<path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/>,
   delete:<><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></>,
   edit:<><path d="m4 16-1 5 5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16Zm11-11 4 4"/></>,
   folder:<><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 10v7m-3.5-3.5h7"/></>,
@@ -16,9 +17,9 @@ export function TimelineMemoryMenu({menu, onClose, onAction, hidden = false}) {
   const ref = useRef(null);
   const {memory, trigger, x, y} = menu;
   const actions = hidden ? [["unhide", "Unhide"], ["delete", "Delete permanently"], ["info", "Info"]] : [
-    ["delete", "Delete"], ["edit", "Edit"], ["folder", "Add to folder"],
-    ["info", "Info"], ["hide", "Hide"],
-    ["favorite", memory.favorite ? "Remove" : "Favorite"]
+    ["details", "View details"], ["edit", "Edit"], ["folder", "Add to folder"],
+    ["favorite", memory.favorite ? "Unfavorite" : "Favorite"],
+    ["info", "Info"], ["hide", "Hide"], ["delete", "Delete"]
   ];
 
   useLayoutEffect(()=>{

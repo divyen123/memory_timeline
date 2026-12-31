@@ -1,3 +1,5 @@
+import { Heart } from "lucide-react";
+
 type SubmitButtonState = "idle" | "loading" | "success" | "error";
 
 type SubmitButtonMorphProps = {
@@ -31,7 +33,8 @@ function SubmitButtonMorph({label, state, disabled = false}:SubmitButtonMorphPro
       )}
 
       {state === "idle" && (
-        <span className="submit-morph-label">
+        <span className="submit-morph-label" aria-hidden="true">
+          <Heart size={19} />
           {label}
         </span>
       )}

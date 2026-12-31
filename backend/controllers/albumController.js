@@ -87,10 +87,19 @@ exports.list = async (req,res)=>{
     const {page, limit} = pageParams(req.query);
     const userId = req.user.userId;
     const choicesOnly = req.query.view === "choices";
+    const filter = {userId};
+    const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 80) : "";
+    if(search){
+      const literal = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll("\0", "\\x00");
+      filter.name = new RegExp(literal, "i");
+    }
+    // nameKey is unique within a user's albums. Dates need a stable tie-break.
+    const direction = req.query.sort === "oldest" ? 1 : -1;
+    const sort = req.query.sort === "alphabetical" ? {nameKey:1} : {createdAt:direction, _id:direction};
     const [albums, total] = await Promise.all([
-      Album.find({userId}).select(choicesOnly ? "name color defaultColor" : "")
-        .sort({createdAt:-1, _id:-1}).skip((page-1)*limit).limit(limit).lean(),
-      Album.countDocuments({userId})
+      Album.find(filter).select(choicesOnly ? "name color defaultColor" : "")
+        .sort(sort).skip((page-1)*limit).limit(limit).lean(),
+      Album.countDocuments(filter)
     ]);
     res.json({albums:choicesOnly ? albums : await summarizeAlbums(userId, albums), page, hasMore:page*limit < total});
   }catch(error){ fail(res,error); }

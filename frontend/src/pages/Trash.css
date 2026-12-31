@@ -1,0 +1,288 @@
+.trash-page{
+  --trash-alert:#ffbccd;
+  --trash-wash:#ff9fb013;
+}
+body.light .trash-page{
+  --trash-alert:#92244b;
+  --trash-wash:#a3184812;
+}
+.trash-page:has(.trash-retention) .journal-title{ margin-bottom:12px; }
+.trash-page .trash-retention{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin:0 auto clamp(26px,3.8vh,42px);
+  color:var(--journal-soft);
+  font-size:1rem;
+  line-height:1.4;
+  text-align:center;
+}
+.trash-retention svg{ width:17px; height:17px; flex:none; }
+.trash-page .trash-tools .trash-select{ margin-left:auto; }
+.trash-page .journal-toolbar button.journal-tool.trash-remove,
+.trash-page .album-dialog button.trash-remove{
+  color:var(--trash-alert);
+  border-color:color-mix(in srgb,currentColor 36%,transparent);
+}
+.trash-page .journal-toolbar button.journal-tool.trash-remove:hover,
+.trash-page .album-dialog button.trash-remove:hover{
+  border-color:currentColor;
+  background:linear-gradient(var(--trash-wash),var(--trash-wash)), var(--journal-surface);
+}
+.trash-page .journal-toolbar button:disabled{
+  opacity:.55;
+  cursor:not-allowed;
+  translate:none;
+}
+.trash-page .journal-toolbar button{ white-space:nowrap; }
+.trash-page .trash-loading{ margin:10vh auto; text-align:center; }
+.trash-page .trash-notice h2{ margin:0; }
+.trash-page .trash-notice p{ margin-bottom:4px; max-width:460px; line-height:1.5; }
+
+/* A print keeps its original memory date. The hourglass shows the time left in Trash. */
+.trash-page .trash-grid .journal-item{ padding-top:0; }
+.trash-page .trash-grid .journal-item::before,
+.trash-page .trash-grid .journal-item::after{ display:none; }
+.trash-page .trash-grid .journal-print{
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  padding-bottom:6px;
+}
+.trash-page .journal-print .journal-open{ flex:1; }
+.trash-page .journal-print .journal-caption{ padding-block:clamp(7px,3.5cqw,13px); }
+.trash-page .journal-print .journal-meta{ min-height:1.4em; }
+.trash-page .journal-monogram svg{ width:1em; height:1em; stroke-width:1.3; }
+.trash-page .journal-print .journal-monogram svg{ width:60%; height:60%; max-height:55px; }
+.trash-deadline{
+  position:absolute;
+  top:clamp(6px,3.5cqw,14px);
+  left:clamp(6px,3.5cqw,14px);
+  display:flex;
+  align-items:center;
+  gap:.4em;
+  padding:.48em .76em;
+  line-height:1.18;
+  color:#fff;
+  background:rgba(21,17,44,.79);
+  border:1px solid #ffffff38;
+  box-shadow:0 2px 10px #0e092921;
+  backdrop-filter:blur(12px);
+  font-size:clamp(.69rem,4.6cqw,.94rem);
+  border-radius:50px;
+  --app-font-weight:500;
+}
+.trash-deadline svg{ width:1em; height:1em; stroke-width:1.85; }
+.trash-deadline[data-urgent=true]{ color:#fff4ef; background:#89254de8; border-color:#ffccdb7a; }
+.trash-card-actions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 0 0;
+  border-top:1px solid #37224a21;
+}
+.trash-page .trash-card-actions button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.48em;
+  width:auto;
+  flex:1;
+  color:#65428e;
+  background:none;
+  box-shadow:none;
+  border:none;
+  border-radius:10px;
+  backdrop-filter:none;
+  min-height:0;
+  height:clamp(36px,13cqw,46px);
+  padding:0;
+  transform:none;
+  --app-font-weight:600;
+  font-size:clamp(.78rem,4.95cqw,1rem);
+  transition:background .22s;
+}
+.trash-page .trash-card-actions button.trash-remove{
+  flex:0 0 clamp(36px,16cqw,55px);
+  position:relative;
+  color:#a4345c;
+}
+.trash-card-actions button.trash-remove::before{
+  content:"";
+  position:absolute;
+  right:calc(100% + 3px);
+  height:52%;
+  width:1px;
+  background:#38234526;
+}
+.trash-page .trash-card-actions button:is(:hover,:focus-visible){ background:#703eb813; }
+.trash-page .trash-card-actions .trash-remove:is(:hover,:focus-visible){ background:#ca205c13; }
+.trash-card-actions svg{ width:1.17em; height:1.17em; transition:rotate .42s var(--journal-ease); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  body:not(.memory-hover-off) .trash-card-actions button:first-child:hover svg{ rotate:-45deg; }
+  body:not(.memory-hover-off) .trash-card-actions .trash-remove:hover svg{ rotate:9deg; }
+}
+.trash-page.selecting{ padding-bottom:calc(110px + env(safe-area-inset-bottom,0px)); }
+.trash-page .journal-toolbar.trash-selection{ display:flex; min-height:var(--journal-height); gap:18px; }
+.trash-selection label{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  border-radius:var(--journal-round);
+  background:var(--journal-surface);
+  border:1px solid var(--journal-border);
+  padding:0 17px;
+  height:var(--journal-height);
+  cursor:pointer;
+  font-size:.96rem;
+}
+.trash-selection input[type=checkbox]{
+  width:17px;
+  height:17px;
+  min-height:0;
+  margin:0;
+  padding:0;
+  accent-color:#8751ba;
+  cursor:pointer;
+}
+.trash-selection span{ font-size:.95rem; color:var(--journal-soft); }
+.trash-page .trash-selection button.journal-tool{ margin-left:auto; }
+.trash-page .journal-toolbar.trash-dock{
+  position:fixed;
+  display:flex;
+  flex-wrap:nowrap;
+  z-index:25;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 22px);
+  left:50%;
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:96vw;
+  padding:10px;
+  margin:0;
+  border:1px solid var(--journal-border);
+  background:var(--journal-surface);
+  backdrop-filter:blur(30px);
+  border-radius:calc(var(--journal-round) + 10px);
+  box-shadow:0 12px 36px #0503235c;
+}
+.trash-page .journal-print[data-selected=true]{ outline-color:var(--journal-accent); }
+.trash-page.selecting .journal-print{ scroll-margin-block:24px 112px; }
+
+.trash-page .album-dialog header h2{ overflow-wrap:anywhere; }
+.trash-page .album-dialog .album-dialog-actions button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:44px;
+}
+.trash-page .album-dialog .album-dialog-actions svg{ width:18px; height:18px; }
+.trash-page .album-dialog .album-dialog-actions .album-delete-button{ background:#ac234b; }
+.trash-page .album-dialog .album-dialog-actions .album-delete-button:hover{ background:#96173e; }
+.trash-page .trash-confirm p{ color:var(--journal-soft); }
+.trash-page .trash-confirm [role=alert]{ color:var(--trash-alert); }
+.trash-private{ display:flex; align-items:center; gap:10px; }
+.trash-story{ white-space:pre-wrap; max-height:20dvh; overflow:auto; }
+.trash-dates{
+  display:grid;
+  gap:9px;
+  padding:15px 0;
+  border-block:1px solid var(--journal-border);
+  margin:0;
+  font-size:.91rem;
+}
+.trash-dates:empty{ display:none; }
+.trash-dates div{ display:flex; justify-content:space-between; gap:9px; }
+.trash-dates dt{ color:var(--journal-soft); }
+.trash-dates dd{ margin:0; text-align:right; }
+
+@container (max-width:205px){
+  .trash-deadline{ padding:.39em .63em; }
+  .trash-page .trash-grid .journal-print{ padding-bottom:3px; }
+  .trash-card-actions{ padding-top:2px; }
+  .trash-page .trash-card-actions button{ font-size:.8rem; }
+  .trash-page .trash-card-actions button.trash-remove{ flex-basis:33px; }
+  .trash-page .journal-print .journal-check{ width:25px; height:25px; }
+}
+@container (max-width:160px){
+  .trash-page.selecting .trash-deadline svg{ display:none; }
+  .trash-page .trash-card-actions button{ font-size:.76rem; gap:.25em; }
+}
+@container (max-width:135px){
+  .trash-deadline{ font-size:.64rem; padding:.35em .48em; }
+  .trash-page .trash-card-actions button:first-child svg{ display:none; }
+  .trash-page .trash-card-actions button.trash-remove{ flex-basis:28px; }
+  .trash-page.selecting .trash-deadline{ top:auto; bottom:5px; }
+  .trash-page .journal-count{ display:none; }
+}
+@media (max-width:1090px){
+  .trash-page .journal-toolbar button.journal-tool{
+    width:auto;
+    gap:6px;
+    padding-inline:12px;
+    font-size:.9rem;
+  }
+  .trash-page .trash-tools .journal-sort select{ font-size:.94rem; padding-inline:36px 32px; }
+  .trash-page .trash-tools .journal-sort svg:first-child{ left:10px; }
+  .trash-page .trash-tools .journal-sort svg:last-child{ right:9px; }
+  .trash-page .trash-tools .journal-new{ font-size:.9rem; padding-inline:12px; }
+}
+@media (min-width:761px) and (max-width:900px){
+  .trash-page .trash-tools .journal-find{ min-width:160px; }
+  .trash-tools .journal-find kbd{ display:none; }
+  .trash-page .trash-tools button.journal-tool{ padding-inline:9px; }
+}
+@media (max-width:760px){
+  .trash-page .journal-toolbar.trash-tools{
+    grid-template-columns:1fr auto auto;
+    gap:10px;
+    margin-bottom:24px;
+  }
+  .trash-page .trash-tools .journal-find{ grid-column:1 / 3; grid-row:1; }
+  .trash-page .trash-tools .journal-sort{ grid-column:3; grid-row:1; justify-self:end; }
+  .trash-page .trash-tools .journal-sort select{ font-size:1rem; width:100%; min-height:0; }
+  .trash-page .trash-tools .trash-select{ grid-row:2; grid-column:1; margin:0; justify-self:start; }
+  .trash-page .trash-tools .trash-remove{ grid-row:2; grid-column:2; }
+  .trash-page .trash-tools .journal-new{ grid-row:2; grid-column:3; justify-self:stretch; }
+  .trash-page .trash-retention{ margin-bottom:23px; font-size:.94rem; }
+  .trash-page .journal-toolbar.trash-selection{ gap:12px; }
+  .trash-selection label{ padding:0 12px; gap:7px; font-size:.9rem; }
+  .trash-selection span{ font-size:.87rem; }
+}
+@media (max-width:520px){
+  .trash-page .journal-toolbar.trash-tools{ grid-template-columns:auto 1fr auto; gap:9px; }
+  .trash-page .trash-tools .journal-sort select{ font-size:.86rem; padding-inline:32px 25px; }
+  .trash-page .trash-tools .journal-sort svg:last-child{ width:14px; right:7px; }
+  .trash-page .trash-tools .journal-sort svg:first-child{ width:16px; }
+  .trash-page .trash-tools button.journal-tool,.trash-page .trash-tools button.journal-new{
+    font-size:.84rem;
+    gap:5px;
+    padding-inline:7px;
+  }
+  .trash-page .trash-tools .journal-find input{ font-size:1rem; }
+  .trash-page .trash-retention{ font-size:.84rem; margin-top:0; gap:6px; }
+  .trash-page .trash-retention svg{ width:15px; }
+  .trash-page .trash-dates{ font-size:.83rem; }
+  .trash-page .album-dialog .album-dialog-actions button{ gap:6px; padding-inline:12px; }
+  .trash-page .album-dialog h2{ font-size:1.5rem; }
+}
+@media (max-width:390px){
+  .trash-page .trash-tools button.journal-tool,.trash-page .trash-tools button.journal-new{ padding-inline:6px; }
+  .trash-page .trash-retention svg{ display:none; }
+  .trash-page .trash-retention{ font-size:.8rem; }
+}
+@media (max-width:360px){
+  .trash-page .journal-toolbar.trash-tools{ gap:6px; }
+  .trash-page .trash-tools button.journal-tool,.trash-page .trash-tools button.journal-new{ font-size:.8rem; }
+  .trash-page .trash-tools .trash-select svg,.trash-page .trash-tools button.trash-remove svg{ display:none; }
+  .trash-page .journal-toolbar.trash-selection{ gap:7px; }
+  .trash-page .trash-tools .journal-sort select{ padding-inline:10px 23px; }
+  .trash-page .trash-tools .journal-sort svg:first-child{ display:none; }
+  .trash-page .trash-retention{ max-width:240px; text-wrap:balance; }
+  .trash-page .album-dialog .album-dialog-actions button{ padding-inline:9px; font-size:.85rem; }
+  .trash-page .album-dialog .album-dialog-actions svg{ width:16px; }
+}
+@media (max-width:440px){
+  body.card-size-small .trash-page{ --columns:2; }
+}

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import { addAlbumMemories, createAlbum, getAlbums, getMemories, getMemory, setAlbumMemory, updateAlbum } from "../services/api";
-import { FolderPreview, MemoryCover } from "./AlbumArtwork";
+import { AlbumJacket, FolderPreview, MemoryCover } from "./AlbumArtwork";
 import { defaultColor as albumDefaultColor, pickDefaultColor } from "./albumAppearance";
 import { AlbumColorField } from "./AlbumColorPicker";
 
-export function AlbumDialog({title, onClose, children, nameInput, saving = false, className = ""}) {
+export function AlbumDialog({title, onClose, children, nameInput, saving = false, className = "", onKeyDown}) {
   const ref = useRef(null);
   useEffect(()=>{
     const dialog = ref.current;
@@ -15,6 +16,7 @@ export function AlbumDialog({title, onClose, children, nameInput, saving = false
   }, [nameInput]);
   return (
     <dialog ref={ref} className={`album-dialog ${className}`.trim()} aria-label={title} data-modal-busy={saving || undefined}
+      onKeyDown={onKeyDown}
       onCancel={event=>{ event.preventDefault(); if(!saving){ onClose(); } }}
       onClick={(event)=>{ if(!saving && event.target === event.currentTarget){ onClose(); } }}>
       <div className="album-dialog-content">
@@ -62,7 +64,11 @@ export function AlbumEditorDialog({album, onClose, onSaved, folderMode = false})
     <AlbumDialog className="album-glass-dialog" title={folderMode ? "Create folder" : album ? "Edit album" : "Create album"}
       onClose={onClose} nameInput={nameInput} saving={busy}>
       <form className="album-name-form" onSubmit={save}>
-        <FolderPreview album={preview} color={color ?? baseColor} />
+        {folderMode ? <FolderPreview album={preview} color={color ?? baseColor} /> : (
+          <div className="album-editor-preview" aria-hidden="true">
+            <AlbumJacket album={{count:0, ...preview}} color={color ?? baseColor} />
+          </div>
+        )}
         <label>
           {folderMode ? "Folder name" : "Album name"}
           <input ref={nameInput} maxLength={80} value={name} disabled={busy}
@@ -224,7 +230,9 @@ export function AlbumMemoriesDialog({albumId, onClose, onAdded}) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const busy = loading || saving;
   const [error, setError] = useState("");
   const version = useRef(0);
   useEffect(()=>{
@@ -233,7 +241,7 @@ export function AlbumMemoriesDialog({albumId, onClose, onAdded}) {
   }, [search]);
   const load = useCallback(async (nextPage, replace)=>{
     const request = ++version.current;
-    setBusy(true);
+    setLoading(true);
     try{
       const {data} = await getMemories({page:nextPage, limit:24, search:query || undefined});
       if(request !== version.current){ return; }
@@ -242,7 +250,7 @@ export function AlbumMemoriesDialog({albumId, onClose, onAdded}) {
       setHasMore(data.hasMore);
       setError("");
     }catch(err){ if(request === version.current){ setError(err.response?.data?.message || "Unable to load memories"); } }
-    finally{ if(request === version.current){ setBusy(false); } }
+    finally{ if(request === version.current){ setLoading(false); } }
   }, [query]);
   useEffect(()=>{
     const requests = version;
@@ -251,62 +259,75 @@ export function AlbumMemoriesDialog({albumId, onClose, onAdded}) {
   }, [load]);
   const toggle = async (memory)=>{
     const add = !(memory.albumIds || []).includes(albumId);
-    setBusy(true);
+    setSaving(true);
     try{
       const {data} = await setAlbumMemory(albumId, memory._id, add);
       setItems(current=>current.map(item=>item._id === memory._id ? {...item, albumIds:data.albumIds} : item));
       onAdded();
       setError("");
     }catch(err){ setError(err.response?.data?.message || "Unable to update album"); }
-    finally{ setBusy(false); }
+    finally{ setSaving(false); }
   };
   return (
-    <AlbumDialog className="album-glass-dialog album-memory-picker" title="Choose memories" onClose={onClose}>
+    <AlbumDialog className="album-glass-dialog album-memory-picker" title="Choose memories" onClose={onClose} saving={saving}>
       <input type="search" placeholder="Search memories" aria-label="Search memories"
-        value={search} onChange={event=>setSearch(event.target.value)} />
+        readOnly={saving} value={search} onChange={event=>setSearch(event.target.value)} />
       {error && <p role="alert">{error}</p>}
       <div className="album-dialog-list">
-        {items.map(memory=>(
-          <div className="album-memory-choice" key={memory._id}>
-            <MemoryCover memory={memory} />
-            <span>{memory.title}</span>
-            <button type="button" disabled={busy} onClick={()=>toggle(memory)}>
-              {(memory.albumIds || []).includes(albumId) ? "Remove" : "Add"}
-            </button>
-          </div>
-        ))}
+        {!items.length && !error && !busy && (
+          <p role="status">{query ? "No matching memories." : "Your timeline is empty."}</p>
+        )}
+        {items.map(memory=>{
+          const member = memory.albumIds?.includes(albumId) ?? false;
+          const title = memory.title || "Untitled memory";
+          return (
+            <div className="album-memory-choice" key={memory._id}>
+              <MemoryCover memory={memory} />
+              <span>{title}</span>
+              <button type="button" disabled={busy} onClick={()=>toggle(memory)} data-member={member}
+                aria-label={member ? "Remove " + title + " from album" : "Add " + title + " to album"}>
+                {member ? "Remove" : "Add"}
+              </button>
+            </div>
+          );
+        })}
       </div>
-      {busy && <p role="status">Loading…</p>}
+      {loading && <p role="status">Loading…</p>}
       <div className="album-dialog-actions">
         {hasMore && <button type="button" disabled={busy} onClick={()=>load(page+1, false)}>Load more memories</button>}
-        <button className="album-save-button" type="button" onClick={onClose}>Done</button>
+        <button className="album-save-button" type="button" disabled={saving} onClick={onClose}>{saving ? "Saving…" : "Done"}</button>
       </div>
     </AlbumDialog>
   );
 }
 
-export function AlbumCoverDialog({albumId, memory, onClose, onUpdated}) {
+export function AlbumCoverDialog({album, memory, onClose, onUpdated}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const count = memory.images?.length || (memory.image ? 1 : 0);
   const choose = async (index)=>{
     setBusy(true);
     try{
-      const {data} = await updateAlbum(albumId, {coverMemoryId:memory._id, coverImageIndex:index});
+      const {data} = await updateAlbum(album._id, {coverMemoryId:memory._id, coverImageIndex:index});
       onUpdated(data.album);
       onClose();
     }catch(err){ setError(err.response?.data?.message || "Unable to set cover"); }
     finally{ setBusy(false); }
   };
   return (
-    <AlbumDialog title="Choose cover photo" onClose={onClose}>
+    <AlbumDialog title="Choose cover photo" onClose={onClose} saving={busy}>
       {error && <p role="alert">{error}</p>}
       <div className="album-cover-options">
-        {Array.from({length:count}, (_, index)=>(
-          <button key={index} type="button" disabled={busy} onClick={()=>choose(index)} aria-label={`Use photo ${index+1} as cover`}>
-            <MemoryCover memory={memory} index={index} />
-          </button>
-        ))}
+        {Array.from({length:count}, (_, index)=>{
+          const current = album.cover?._id === memory._id && album.coverImageIndex === index;
+          return (
+            <button key={index} type="button" disabled={busy} onClick={()=>choose(index)}
+              aria-current={current} aria-label={`Use photo ${index+1} as cover`}>
+              <MemoryCover memory={memory} index={index} />
+              {current && <Check aria-hidden="true" />}
+            </button>
+          );
+        })}
       </div>
     </AlbumDialog>
   );

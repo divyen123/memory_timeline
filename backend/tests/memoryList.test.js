@@ -2,9 +2,35 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const Memory = require("../models/Memory");
-const {getMemories} = require("../controllers/memoryController");
+const {getMemories, getProfileMemoryCounts} = require("../controllers/memoryController");
 
 const userId = "111111111111111111111111";
+
+test("profile totals and categories use one aggregation over the user's active memories", async t=>{
+  const aggregate = t.mock.method(Memory, "aggregate", async()=>[
+    {_id:"Travel", count:5, favorites:2},
+    {_id:"Other", count:2, favorites:1}
+  ]);
+  assert.deepEqual(await getProfileMemoryCounts(userId), {
+    memoryCount:7, favoriteCount:3, categoryCounts:{Travel:5, Other:2}
+  });
+  assert.equal(aggregate.mock.callCount(), 1);
+  const [match, group] = aggregate.mock.calls[0].arguments[0];
+  assert.deepEqual(match.$match, {userId:new mongoose.Types.ObjectId(userId), deletedAt:null, hiddenAt:null});
+  assert.deepEqual(group.$group._id, {$cond:[
+    {$in:["$category", ["Personal", "Family", "Friends", "Travel", "School", "Work", "Other"]]},
+    "$category", "Other"
+  ]});
+  assert.deepEqual(group.$group.count, {$sum:1});
+  assert.deepEqual(group.$group.favorites, {$sum:{$cond:[{$eq:["$favorite", true]}, 1, 0]}});
+});
+
+test("profiles without active memories have zero totals and no categories", async t=>{
+  t.mock.method(Memory, "aggregate", async()=>[]);
+  assert.deepEqual(await getProfileMemoryCounts(userId), {
+    memoryCount:0, favoriteCount:0, categoryCounts:{}
+  });
+});
 
 function captureQueries(t){
   const queries = {};

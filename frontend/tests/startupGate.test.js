@@ -10,6 +10,7 @@ test("the startup gate never renders private content before entry", async ()=>{
   try{
     const {default:StartupGate} = await server.ssrLoadModule("/src/components/StartupGate.jsx");
     const {default:StartupScreen} = await server.ssrLoadModule("/src/pages/StartupScreen.jsx");
+    const {default:About} = await server.ssrLoadModule("/src/pages/About.jsx");
     let privateRenders = 0;
     function PrivateContent(){
       privateRenders++;
@@ -21,7 +22,7 @@ test("the startup gate never renders private content before entry", async ()=>{
           createElement(Route, {element:createElement(StartupGate, {status})},
             createElement(Route, {path:"/timeline", element:createElement(PrivateContent)}),
             createElement(Route, {path:"/welcome", element:createElement(StartupScreen)}),
-            createElement(Route, {path:"/about", element:createElement("h1", null, "About")})
+            createElement(Route, {path:"/about", element:createElement(About)})
           )
         )
       ));
@@ -33,7 +34,11 @@ test("the startup gate never renders private content before entry", async ()=>{
     assert.match(welcome, /View memories/);
     assert.match(welcome, /About/);
     assert.doesNotMatch(welcome, /<img|memory-timeline-icon/);
-    assert.match(render("locked", "/about", {fromStartup:true}), /About/);
+    const about = render("locked", "/about", {fromStartup:true});
+    assert.match(about, /Sample memories/);
+    assert.match(about, /href="\/welcome"/);
+    assert.doesNotMatch(about, /href="\/timeline"|private-photo/);
+    assert.match(render("open", "/about"), /href="\/timeline"/);
     assert.equal(privateRenders, 0);
     assert.match(render("open", "/timeline"), /private-photo/);
     assert.equal(privateRenders, 1);

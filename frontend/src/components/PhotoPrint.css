@@ -1,0 +1,27 @@
+@font-face{
+  font-family:"Caveat";
+  src:url("../assets/about/caveat-latin-500-normal.woff2") format("woff2");
+  font-weight:500;
+  font-display:swap;
+}
+
+.photo-print-caption{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.32em;
+  height:1.72em;
+  color:#232034;
+  font:500 var(--caption-size)/1 "Caveat", "Segoe Print", cursive;
+  white-space:nowrap;
+}
+
+.photo-print-caption svg{
+  width:.85em;
+  fill:none;
+  stroke:#df4367;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width:2.3;
+  rotate:-12deg;
+}

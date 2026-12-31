@@ -624,6 +624,26 @@ exports.addMemory = async (req, res) => {
   }
 };
 
+const PROFILE_MEMORY_CATEGORIES = ["Personal", "Family", "Friends", "Travel", "School", "Work", "Other"];
+
+exports.getProfileMemoryCounts = async (userId) => {
+  // Aggregation pipelines do not cast the session's string ID to an ObjectId.
+  const groups = await Memory.aggregate([
+    {$match:activeMemoryQuery({userId:new mongoose.Types.ObjectId(userId)})},
+    {$group:{
+      _id:{$cond:[{$in:["$category", PROFILE_MEMORY_CATEGORIES]}, "$category", "Other"]},
+      count:{$sum:1},
+      favorites:{$sum:{$cond:[{$eq:["$favorite", true]}, 1, 0]}}
+    }}
+  ]);
+
+  return {
+    memoryCount:groups.reduce((total, group)=>total + group.count, 0),
+    favoriteCount:groups.reduce((total, group)=>total + group.favorites, 0),
+    categoryCounts:Object.fromEntries(groups.map(group=>[group._id, group.count]))
+  };
+};
+
 // Get All Memories
 exports.getMemories = async (req, res) => {
   try {

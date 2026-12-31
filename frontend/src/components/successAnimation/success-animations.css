@@ -10,30 +10,6 @@
   border:0;
 }
 
-.add-memory-page .glass-card{
-  position:relative;
-  overflow:hidden;
-}
-
-.add-memory-form-body{
-  transition:opacity 0.28s ease, filter 0.28s ease, transform 0.28s ease;
-}
-
-.add-memory-page .glass-card.success-active .add-memory-form-body{
-  opacity:0.3;
-  filter:blur(4px);
-  transform:scale(0.985);
-}
-
-.add-memory-page .glass-card.success-active .timeline-btn{
-  opacity:0.38;
-  pointer-events:none;
-}
-
-.add-memory-page .glass-card.submit-error{
-  animation:successSubmitShake 0.34s ease both;
-}
-
 .submit-morph-btn{
   position:relative;
   display:inline-flex;
@@ -394,16 +370,10 @@
 }
 
 @media (prefers-reduced-motion:reduce){
-  .add-memory-page .glass-card.success-active .add-memory-form-body{
-    filter:none;
-    transform:none;
-  }
-
   .submit-morph-btn,
   .submit-spinner,
   .submit-check-path,
   .submit-error-mark,
-  .add-memory-page .glass-card.submit-error,
   .success-card-preview,
   .success-card-glow,
   .success-card-image,

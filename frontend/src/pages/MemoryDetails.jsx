@@ -1,371 +1,255 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { MemoryAlbumsDialog } from "../components/AlbumDialog";
-import { createMemoryShare, deleteMemory, getMemory, getMemoryImageUrl, toggleFavorite, togglePin } from "../services/api";
+import {
+  Bell, CalendarDays, Check, Copy, Feather, FolderPlus, Heart, Link2, LockKeyhole,
+  PencilLine, Pin, PinOff, Share2, Tag, Trash2
+} from "lucide-react";
+import { AlbumDialog, MemoryAlbumsDialog } from "../components/AlbumDialog";
+import { JournalBackHeader, JournalPage, JournalTitle } from "../components/JournalPage";
+import MemoryGallery from "../components/MemoryGallery";
 import PageTransition from "../components/PageTransition";
-import SmartImage from "../components/SmartImage";
-import PinIcon from "../components/PinIcon";
 import useAutoDismissMessage from "../components/useAutoDismissMessage";
-import { shareUrl } from "../share";
+import {
+  createMemoryShare, deleteMemory, getMemory, getMemoryImageList, toggleFavorite, togglePin
+} from "../services/api";
+import { getApiErrorMessage } from "../services/apiError";
+import "./MemoryDetails.css";
 
-function MemoryDetails() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const returnTo = /^\/albums\/[a-f0-9]{24}$/i.test(location.state?.returnTo || "") ? location.state.returnTo : "/timeline";
-  const [showAlbums, setShowAlbums] = useState(false);
-  const [memory,setMemory] = useState(null);
-  const [message,setMessage] = useState("");
-  const [pinning,setPinning] = useState(false);
-  const [showDeleteConfirm,setShowDeleteConfirm] = useState(false);
-  const [carouselIndex,setCarouselIndex] = useState(null);
-  const backGuardRef = useRef(false);
-  const carouselDragRef = useRef(null);
+function formatDate(value){
+  const date = new Date(value);
+  return value && Number.isFinite(date.getTime()) ? date.toLocaleDateString("en-GB", {
+    day:"numeric", month:"long", year:"numeric", timeZone:"UTC"
+  }) : "";
+}
 
-  useAutoDismissMessage(message, setMessage);
+function MemoryTitle({title}){
+  const split = title.lastIndexOf(" ");
+  return (
+    <JournalTitle>
+      {split > 0 && title.slice(0, split + 1)}<em>{title.slice(split + 1)}</em>
+    </JournalTitle>
+  );
+}
 
-  useEffect(()=>{
-    let active = true;
-
-    getMemory(id).then((res)=>{
-      if(active){
-        setMemory(res.data);
-      }
-    });
-
-    return ()=>{
-      active = false;
-    };
-  },[id]);
-
-  useEffect(()=>{
-    if(!backGuardRef.current){
-      backGuardRef.current = true;
-      window.history.pushState({memoryDetailsBackGuard:true}, "", window.location.href);
-    }
-
-    const handleBrowserBack = () => {
-      navigate(returnTo, {replace:true});
-    };
-
-    window.addEventListener("popstate", handleBrowserBack);
-
-    return () => {
-      window.removeEventListener("popstate", handleBrowserBack);
-    };
-  },[navigate, returnTo]);
-
-  const handleFavorite = async () => {
-    const res = await toggleFavorite(id);
-    setMemory(current => current
-      ? {...current, favorite:Boolean(res.data.favorite)}
-      : res.data);
-  };
-
-  const handlePin = async () => {
-    if(pinning){
-      return;
-    }
-
-    setPinning(true);
-
+function ShareMemory({memory, onClose}){
+  const [link, setLink] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
+  const input = useRef(null);
+  const create = async ()=>{
+    setBusy(true);
+    setError("");
     try{
-      const res = await togglePin(id, !memory?.pinned);
-      setMemory(current => current
-        ? {...current, pinned:Boolean(res.data.pinned)}
-        : res.data);
-      setMessage(res.data.pinned ? "Memory pinned to top" : "Memory unpinned");
-    }catch{
-      setMessage("Failed to update pin");
-    }finally{
-      setPinning(false);
-    }
+      const {data} = await createMemoryShare(memory._id);
+      setLink({url:window.location.origin + "/share/" + data.token, expiresAt:data.expiresAt});
+    }catch(err){ setError(getApiErrorMessage(err, "Couldn’t create a link. Please try again.")); }
+    finally{ setBusy(false); }
   };
-
-  const handleShare = async () => {
-    if(!window.confirm("Public share warning: anyone with this link can view this memory until the link expires. Continue?")){
-      return;
-    }
-
+  const share = async native=>{
+    setError("");
     try{
-      const res = await createMemoryShare(id);
-      const url = `${window.location.origin}/share/${res.data.token}`;
-      const result = await shareUrl({
-        title:memory?.title || "Memory Timeline",
-        text:`Sharing "${memory?.title || "this memory"}" from Memory Timeline`,
-        url
-      });
-
-      if(result === "shared"){
-        setMessage("Share opened");
+      if(native){
+        await navigator.share({title:memory.title, text:memory.title || "Memory Timeline", url:link.url});
+      }else{
+        await navigator.clipboard.writeText(link.url);
+        setCopied(true);
       }
-      else if(result === "copied"){
-        setMessage("Native sharing is unavailable. Link copied instead");
-      }
-      else if(result === "manual"){
-        setMessage("Copy the share link from the dialog");
-      }
-    }catch{
-      setMessage("Sharing failed");
-    }
-  };
-
-  const handleDeleteRequest = () => {
-    setShowDeleteConfirm(true);
-  };
-
-  const closeDeleteDialog = () => {
-    setShowDeleteConfirm(false);
-  };
-
-  const confirmDelete = async () => {
-    try{
-      await deleteMemory(id);
-      navigate("/timeline");
     }catch(err){
-      console.error(err);
-      setShowDeleteConfirm(false);
-      setMessage("Failed to delete memory");
+      if(err.name === "AbortError"){ return; }
+      input.current?.select();
+      setError("Select and copy the link above to share it.");
     }
   };
+  return (
+    <AlbumDialog title={link ? "Share link" : "Share this memory?"} onClose={onClose} saving={busy}>
+      {link ? <>
+        <p>Anyone with this link can view the story and photos{link.expiresAt
+          ? " until " + new Date(link.expiresAt).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})
+          : " until it expires"}.</p>
+        <input type="text" ref={input} aria-label="Public share link" readOnly value={link.url} onFocus={e=>e.target.select()}/>
+      </> : (
+        <p>Anyone with the link can view “{memory.title}” and its photos until the link expires. A new link replaces any previous link for this memory.</p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <div className="album-dialog-actions">
+        <button type="button" disabled={busy} onClick={onClose}>{link ? "Done" : "Cancel"}</button>
+        {link ? <>
+          {navigator.share && <button type="button" onClick={()=>share(true)}><Share2/>Share</button>}
+          <button type="button" className="album-save-button" onClick={()=>share(false)} aria-live="polite">
+            {copied ? <><Check/>Copied</> : <><Copy/>Copy link</>}
+          </button>
+        </> : (
+          <button type="button" className="album-save-button" disabled={busy} onClick={create}>
+            <Link2/>{busy ? "Creating…" : "Create link"}
+          </button>
+        )}
+      </div>
+    </AlbumDialog>
+  );
+}
 
-  if(!memory){
-    return (
-      <PageTransition>
-        <div className="empty-state">
-          <h3>Loading Memory</h3>
-        </div>
-      </PageTransition>
-    );
-  }
-
-  const images = memory.images?.length ? memory.images : (memory.image ? [memory.image] : []);
-  const formattedDate = new Date(memory.date).toLocaleDateString("en-GB", {
-    day:"2-digit",
-    month:"short",
-    year:"numeric"
-  });
-  const galleryImages = images.length > 1 ? images.slice(1) : images;
-
-  const showPreviousImage = () => {
-    setCarouselIndex((current)=> current === 0 ? images.length - 1 : current - 1);
-  };
-
-  const showNextImage = () => {
-    setCarouselIndex((current)=> current === images.length - 1 ? 0 : current + 1);
-  };
-
-  const handleCarouselDragStart = (event) => {
-    if(images.length < 2){
-      return;
-    }
-
-    carouselDragRef.current = {
-      x:event.clientX,
-      y:event.clientY
-    };
-  };
-
-  const handleCarouselDragEnd = (event) => {
-    if(!carouselDragRef.current || images.length < 2){
-      carouselDragRef.current = null;
-      return;
-    }
-
-    const deltaX = event.clientX - carouselDragRef.current.x;
-    const deltaY = event.clientY - carouselDragRef.current.y;
-    carouselDragRef.current = null;
-
-    if(Math.abs(deltaX) < 42 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2){
-      return;
-    }
-
-    if(deltaX > 0){
-      showPreviousImage();
-    }
-    else{
-      showNextImage();
+function MoveToTrash({memory, onClose, onDeleted}){
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const remove = async ()=>{
+    setBusy(true);
+    try{
+      await deleteMemory(memory._id);
+      onDeleted();
+    }catch(err){
+      setError(getApiErrorMessage(err, "Couldn’t move this memory to Trash."));
+      setBusy(false);
     }
   };
+  return (
+    <AlbumDialog title="Move to Trash?" onClose={onClose} saving={busy}>
+      <p>You can restore “{memory.title}” and its photos from Trash for 30 days. After that, they’ll be permanently deleted.</p>
+      {error && <p role="alert">{error}</p>}
+      <div className="album-dialog-actions">
+        <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
+        <button type="button" className="album-delete-button" disabled={busy} onClick={remove}>
+          {busy ? "Moving…" : "Move to Trash"}
+        </button>
+      </div>
+    </AlbumDialog>
+  );
+}
 
-  const goBackToTimeline = () => {
-    navigate(returnTo, {replace:true});
+function MemoryStoryPanel({memory, hasPhotos, date, update, notify, onBack}){
+  const navigate = useNavigate();
+  const [dialog, setDialog] = useState("");
+  const [busy, setBusy] = useState("");
+  const close = ()=>setDialog("");
+  const favoriteLabel = memory.favorite ? "Remove from favorites" : "Add to favorites";
+  const pinLabel = memory.pinned ? "Unpin memory" : "Pin memory";
+  const reminder = formatDate(memory.reminderDate);
+  const edit = ()=>navigate("/add", {state:{...memory, returnToDetails:true}});
+  const toggle = async field=>{
+    if(busy){ return; }
+    setBusy(field);
+    const pin = field === "pinned";
+    try{
+      const {data} = pin ? await togglePin(memory._id, !memory.pinned) : await toggleFavorite(memory._id);
+      update({[field]:Boolean(data[field])});
+      notify(pin ? (data.pinned ? "Memory pinned to the top" : "Memory unpinned")
+        : (data.favorite ? "Added to favorites" : "Removed from favorites"));
+    }catch(err){
+      notify(getApiErrorMessage(err, pin ? "Couldn’t update the pin." : "Couldn’t update favorites."));
+    }finally{ setBusy(""); }
   };
 
   return (
     <>
-    <PageTransition>
-      <div className="details-page">
-        {message && (
-          <div className="toast">{message}</div>
-        )}
-
-        <div className="details-panel story-panel">
-          <button
-            type="button"
-            className="details-back-btn"
-            aria-label={returnTo === "/timeline" ? "Back to all memories" : "Back to album"}
-            onClick={goBackToTimeline}
-          >
-            &#8592;
+      <article className="md-story" aria-labelledby="md-story-title">
+        <header>
+          <h2 id="md-story-title"><Feather aria-hidden="true"/>The story</h2>
+          <button type="button" className="md-pin" title={pinLabel} aria-label={pinLabel}
+            disabled={Boolean(busy)} aria-pressed={Boolean(memory.pinned)} onClick={()=>toggle("pinned")}>
+            {memory.pinned ? <PinOff/> : <Pin/>}
           </button>
-
-          <div className="story-hero">
-            {images[0] ? (
-              <SmartImage src={getMemoryImageUrl(memory, "images", 0)} alt={memory.title} />
-            ) : (
-              <div className="memory-photo-placeholder">{memory.title?.slice(0,1) || "M"}</div>
-            )}
-
-            <div className="details-hero-actions">
-              <button
-                type="button"
-                className={`details-pin-btn ${memory.pinned ? "active" : ""}`}
-                title={memory.pinned ? "Unpin memory" : "Pin memory"}
-                aria-label={memory.pinned ? "Unpin memory" : "Pin memory"}
-                aria-pressed={Boolean(memory.pinned)}
-                disabled={pinning}
-                onClick={handlePin}
-              >
-                <PinIcon filled={Boolean(memory.pinned)} />
-              </button>
-
-              <button
-                type="button"
-                className={`favorite-btn details-favorite ${memory.favorite ? "active" : ""}`}
-                title={memory.favorite ? "Remove from favorites" : "Add to favorites"}
-                aria-label={memory.favorite ? "Remove from favorites" : "Add to favorites"}
-                aria-pressed={Boolean(memory.favorite)}
-                onClick={handleFavorite}
-              >
-                <span aria-hidden="true">{memory.favorite ? "\u2605" : "\u2606"}</span>
-              </button>
-            </div>
-
-            <div className="story-hero-content">
-              <div className="details-meta-row">
-                <span>{formattedDate}</span>
-                <span>{memory.category || "Personal"}</span>
-                {memory.reminderDate && (
-                  <span>Reminder: {new Date(memory.reminderDate).toLocaleDateString("en-GB")}</span>
-                )}
-              </div>
-
-              <h2>{memory.title}</h2>
-            </div>
-          </div>
-
-          <div className="story-body">
-            <div
-              className={`details-description ${memory.description ? "" : "empty"}`}
-              dangerouslySetInnerHTML={{
-                __html:memory.description || "<p>No description added for this memory.</p>"
-              }}
-            />
-          </div>
-
-          {galleryImages.length > 0 && (
-            <div className="details-gallery">
-              {galleryImages.map((image,index)=>{
-                const imageIndex = images.length > 1 ? index + 1 : index;
-
-                return (
-                <button
-                  className="gallery-image-button"
-                  key={image}
-                  onClick={()=>setCarouselIndex(imageIndex)}
-                >
-                  <SmartImage
-                    src={getMemoryImageUrl(memory, "images", imageIndex)}
-                    alt={memory.title}
-                  />
-                </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="details-actions">
-            <button onClick={()=>setShowAlbums(true)}>Add to albums</button>
-            <button onClick={()=>navigate("/add", {state:memory})}>
-              Edit
-            </button>
-            <button onClick={handleDeleteRequest}>
-              Delete
-            </button>
-            <button onClick={handleShare}>
-              Share
-            </button>
-            <button className="timeline-btn" onClick={goBackToTimeline}>
-              {returnTo === "/timeline" ? "Back to Timeline" : "Back to album"}
-            </button>
-          </div>
+          <button type="button" className="md-heart" title={favoriteLabel} aria-label={favoriteLabel}
+            disabled={Boolean(busy)} aria-pressed={Boolean(memory.favorite)} onClick={()=>toggle("favorite")}>
+            <Heart/>
+          </button>
+        </header>
+        {memory.description?.trim() ? (
+          <div className="md-copy" dangerouslySetInnerHTML={{__html:memory.description}}/>
+        ) : (
+          <p className="md-blank">No story yet. <button type="button" onClick={edit}>Write one</button></p>
+        )}
+        <div className="md-meta">
+          {!hasPhotos && date && <time dateTime={memory.date}><CalendarDays/>{date}</time>}
+          <span><Tag/>{memory.category || "Personal"}</span>
+          {reminder && <time dateTime={memory.reminderDate}><Bell/>Reminder · {reminder}</time>}
         </div>
-      </div>
-    </PageTransition>
-
-    {showAlbums && <MemoryAlbumsDialog memoryId={id} onClose={()=>setShowAlbums(false)}
-      onChanged={albumIds=>setMemory(current=>({...current, albumIds}))} />}
-
-    {carouselIndex !== null && (
-      <div
-        className="carousel-overlay"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Memory image viewer"
-        onPointerDown={handleCarouselDragStart}
-        onPointerUp={handleCarouselDragEnd}
-        onPointerCancel={()=>{ carouselDragRef.current = null; }}
-      >
-        <button className="carousel-close" onClick={()=>setCarouselIndex(null)}>
-          Close
-        </button>
-        {images.length > 1 && (
-          <button className="carousel-nav left" onClick={showPreviousImage}>
-            &#8249;
+        <footer>
+          <button type="button" className="journal-new" onClick={edit} disabled={Boolean(busy)}>
+            <PencilLine/>Edit memory
           </button>
-        )}
-        <SmartImage
-          src={getMemoryImageUrl(memory, "images", carouselIndex)}
-          alt={memory.title}
-          draggable={false}
-        />
-        {images.length > 1 && (
-          <button className="carousel-nav right" onClick={showNextImage}>
-            &#8250;
-          </button>
-        )}
-      </div>
-    )}
-
-    {showDeleteConfirm && (
-      <div className="confirm-overlay">
-        <div className="confirm-dialog">
-          <h3>Move to bin?</h3>
-          <p>
-            "{memory.title}" will stay in trash for 30 days before it is permanently deleted.
-          </p>
-          <div className="confirm-actions">
-            <button
-              type="button"
-              className="cancel-delete-btn"
-              onClick={closeDeleteDialog}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="confirm-delete-btn"
-              onClick={confirmDelete}
-            >
-              Move to bin
-            </button>
-          </div>
-        </div>
-      </div>
-    )}
+          <button type="button" onClick={()=>setDialog("albums")} title="Add to albums" aria-label="Add to albums"><FolderPlus/></button>
+          <button type="button" onClick={()=>setDialog("share")} title="Share" aria-label="Share"><Share2/></button>
+          <button type="button" className="md-delete" disabled={Boolean(busy)} onClick={()=>setDialog("delete")}
+            title="Move to Trash" aria-label="Move to Trash"><Trash2/></button>
+        </footer>
+      </article>
+      {dialog === "albums" && <MemoryAlbumsDialog memoryId={memory._id} onClose={close}
+        onChanged={albumIds=>update({albumIds})}/>}
+      {dialog === "share" && <ShareMemory memory={memory} onClose={close}/>}
+      {dialog === "delete" && <MoveToTrash memory={memory} onClose={close} onDeleted={onBack}/>}
     </>
   );
 }
 
-export default MemoryDetails;
+function DetailContent({id, onBack, notify}){
+  const navigate = useNavigate();
+  const [memory, setMemory] = useState(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(()=>{
+    let live = true;
+    window.scrollTo(0,0);
+    getMemory(id).then(({data})=>{
+      if(!data?._id){ throw new Error("Memory unavailable"); }
+      if(live){ setMemory(data); }
+    }).catch(err=>{
+      if(live){ setError(err.response?.status === 404 ? "This memory is no longer available." : "We couldn’t load this memory."); }
+    });
+    return ()=>{ live = false; };
+  }, [id, retry]);
+
+  if(!memory){
+    return (
+      <section className="journal-empty">
+        {error ? <>
+          <h1 aria-live="polite">{error}</h1>
+          <button className="journal-new" type="button" onClick={()=>{ setError(""); setRetry(retry + 1); }}>Try again</button>
+        </> : <p role="status">Loading memory…</p>}
+      </section>
+    );
+  }
+  if(memory.hiddenAt){
+    return (
+      <section className="journal-empty">
+        <LockKeyhole/><h1>This memory is hidden</h1>
+        <button className="journal-new" type="button" onClick={()=>navigate("/hide-image", {replace:true})}>Open Hidden Images</button>
+      </section>
+    );
+  }
+  const hasPhotos = Boolean(getMemoryImageList(memory).length || getMemoryImageList(memory, "thumbnails").length);
+  const date = formatDate(memory.date);
+  const title = memory.title?.trim() || "Untitled memory";
+  return (
+    <div className="md-entry" data-long={title.length > 32}>
+      <MemoryTitle title={title}/>
+      <div className="md-spread" data-photos={hasPhotos}>
+        {hasPhotos && <MemoryGallery memory={memory} date={date}/>}
+        <MemoryStoryPanel memory={memory} hasPhotos={hasPhotos} date={date} onBack={onBack} notify={notify}
+          update={changes=>setMemory(old=>({...old, ...changes}))}/>
+      </div>
+    </div>
+  );
+}
+
+export default function MemoryDetails({settings, darkMode, onToggleTheme}){
+  const {id} = useParams();
+  const navigate = useNavigate();
+  const {state} = useLocation();
+  const [message, notify] = useState("");
+  useAutoDismissMessage(message, notify);
+  const origin = state?.returnTo;
+  const album = /^\/albums\/[a-f0-9]{24}$/i.test(origin || "");
+  const returnTo = origin === "/profile" || album ? origin : "/timeline";
+  const label = album ? "Back to album" : returnTo === "/profile" ? "Back to profile" : "Back to timeline";
+  const back = ()=>navigate(returnTo, {replace:true});
+
+  return (
+    <PageTransition>
+      <JournalPage settings={settings} darkMode={darkMode} className="memory-detail">
+        <JournalBackHeader darkMode={darkMode} onToggleTheme={onToggleTheme} label={label} onBack={back}/>
+        <DetailContent key={id} id={id} onBack={back} notify={notify}/>
+        {message && <div className="toast" role="status">{message}</div>}
+      </JournalPage>
+    </PageTransition>
+  );
+}

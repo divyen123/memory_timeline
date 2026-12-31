@@ -1,189 +1,152 @@
-import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useLocation, useNavigate } from "react-router-dom";
-import PageTransition from "../components/PageTransition";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Link, useLocation } from "react-router-dom";
+import {
+  ArrowLeft, ArrowUpRight, BellRing, ChevronLeft, ChevronRight, Folders,
+  Images, Info, Palette, Pause, Play, ShieldCheck, X
+} from "lucide-react";
+import { usePreviewArrowKeys } from "../components/useKeyboardShortcuts";
+import { sampleMemories as moments } from "../sampleMemories";
+import PhotoTimeline from "../components/PhotoTimeline";
+import "./About.css";
 
-const aboutCards = [
+const features = [
   {
-    title:"Personal Timeline",
-    summary:"Save memories with images, dates, titles, and descriptions.",
-    details:"Memory Timeline organizes moments in a visual timeline so important memories are easy to revisit and review."
+    title:"Visual timeline", icon:Images, color:"#c6adff",
+    summary:"Pair your photos with dates and stories.",
+    details:"Give a memory a title, add one or more photos, and write down what happened. Set the date to the day you took the photos, even if it was years ago."
   },
   {
-    title:"Memory Management",
-    summary:"Add, edit, favorite, search, filter, export, and delete memories.",
-    details:"The app gives users direct control over their memory collection, including full-view previews, favorites, trash handling, and export tools."
+    title:"Organization", icon:Folders, color:"#95caff",
+    summary:"Find favorites and group photos into albums.",
+    details:"Search by title, filter by category, or keep your favorite memories together. You can edit a story, export your photos, or recover a deleted memory from Trash."
   },
   {
-    title:"Custom Experience",
-    summary:"Adjust the interface to match your preferred style.",
-    details:"Themes, background colors, card sizes, icon styles, glass effects, fonts, buttons, and animation speed can be customized from settings."
+    title:"Personalization", icon:Palette, color:"#ffaccf",
+    summary:"Choose your layout, fonts, and colors.",
+    details:"Switch between timeline, calendar, and tile views. In Appearance settings, choose a background, change the font size, and adjust the shape and size of your photo cards."
   },
   {
-    title:"Reminders",
-    summary:"Use reminder settings for important dates and moments.",
-    details:"Reminder options help users keep track of special days while keeping the timeline focused and organized."
+    title:"Reminders", icon:BellRing, color:"#ffce92",
+    summary:"Get a reminder before a special date.",
+    details:"Set a reminder when you save a memory. Choose how far ahead you want a heads-up and turn on browser notifications if you want alerts while the app is closed."
   },
   {
-    title:"Privacy Minded",
-    summary:"The app is designed around account-based access.",
-    details:"Memories are accessed through a login flow, password fields are masked, and user preferences are stored for a personalized experience."
-  },
-  {
-    title:"Safety Note",
-    summary:"Use care with sensitive uploads.",
-    details:"Memory Timeline is designed with privacy in mind, but users should avoid uploading highly sensitive personal documents unless they are comfortable storing them in the connected deployment and database environment."
+    title:"Privacy controls", icon:ShieldCheck, color:"#90e2d0",
+    summary:"Keep selected photos behind a PIN.",
+    details:"Your timeline requires a signed-in account. You can hide photos behind a four-digit PIN or share selected memories with a public link. Anyone with that link can view what you share."
   }
 ];
 
-const heroDescription = "A simple, personal memory organizer for preserving special moments in a clear visual timeline.";
+function swipe(offset, move){
+  if(Math.abs(offset.x) > 42 && Math.abs(offset.x) > Math.abs(offset.y)){
+    move(offset.x < 0 ? 1 : -1);
+  }
+}
 
-function About(){
-  const reducedMotion = useReducedMotion();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [selectedCardIndex, setSelectedCardIndex] = useState(null);
-  const [typedDescription, setTypedDescription] = useState("");
-  const [showCursor, setShowCursor] = useState(true);
-  const selectedCard = selectedCardIndex !== null ? aboutCards[selectedCardIndex] : null;
+function AboutPreview({type, start, autoplay = false, onClose}){
+  const isStory = type === "memory";
+  const items = isStory ? moments : features;
+  const [index, setIndex] = useState(start);
+  const [playing, setPlaying] = useState(autoplay);
+  const item = items[index];
+  const Icon = item.icon;
+  const move = step=>{
+    setPlaying(false);
+    setIndex(previous=>(previous + step + items.length) % items.length);
+  };
 
+  usePreviewArrowKeys(true, ()=>move(-1), ()=>move(1));
   useEffect(()=>{
-    let index = 0;
-
-    const typingTimer = window.setInterval(()=>{
-      index += 1;
-      setTypedDescription(heroDescription.slice(0, index));
-
-      if(index >= heroDescription.length){
-        window.clearInterval(typingTimer);
-        window.setTimeout(()=>setShowCursor(false), 1800);
-      }
-    }, 42);
-
-    return ()=>{
-      window.clearInterval(typingTimer);
-    };
-  },[]);
-
-  useEffect(()=>{
-    if(selectedCardIndex === null) return undefined;
-
-    const handleKeyDown = (event)=>{
-      if(event.key === "Escape") setSelectedCardIndex(null);
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return ()=>window.removeEventListener("keydown", handleKeyDown);
-  },[selectedCardIndex]);
+    if(!playing){ return; }
+    const timer = window.setInterval(()=>setIndex(previous=>(previous + 1) % items.length), 5500);
+    return ()=>window.clearInterval(timer);
+  }, [playing, items.length]);
 
   return (
-    <PageTransition>
-      <main className="about-page" aria-labelledby="about-title">
-        <motion.section
-          className="about-hero"
-          initial={{ opacity:0, y:24, scale:0.985 }}
-          animate={{ opacity:1, y:0, scale:1 }}
-          transition={{ duration:0.42, ease:"easeOut" }}
-        >
-          <p className="about-eyebrow">About</p>
-          <h1 id="about-title">Memory Timeline</h1>
-          <p className="about-typing-copy" aria-label={heroDescription}>
-            {typedDescription}
-            {showCursor && <span className="about-typing-cursor" aria-hidden="true">|</span>}
-          </p>
-        </motion.section>
-
-        <section className="about-card-grid" aria-label="Memory Timeline features and safety">
-          {aboutCards.map((card, index)=>(
-            <motion.button
-              key={card.title}
-              type="button"
-              className="about-info-card"
-              aria-haspopup="dialog"
-              aria-expanded={selectedCardIndex === index}
-              initial={{ opacity:0 }}
-              animate={{ opacity:1 }}
-              transition={{
-                delay:0.06 + index * 0.045,
-                opacity:{ duration:0.3, ease:"easeOut" }
-              }}
-              onClick={()=>setSelectedCardIndex(index)}
-              whileTap={{ scale:0.98 }}
-            >
-              <span className="about-card-index">{String(index + 1).padStart(2, "0")}</span>
-              <strong>{card.title}</strong>
-              <span>{card.summary}</span>
-            </motion.button>
-          ))}
-        </section>
-
-        <motion.section
-          className="about-disclaimer"
-          aria-label="Privacy disclaimer"
-          initial={{ opacity:0, y:18 }}
-          animate={{ opacity:1, y:0 }}
-          transition={{ delay:0.34, duration:0.32, ease:"easeOut" }}
-        >
-          <strong><span aria-hidden="true">⚠️</span> Disclaimer</strong>
-          <p>
-            Memory Timeline is designed with privacy in mind, but users should avoid uploading highly sensitive personal documents unless they are comfortable storing them in the connected deployment and database environment.
-          </p>
-        </motion.section>
-
-        <motion.button
-          type="button"
-          className="about-back-btn"
-          onClick={()=>navigate(location.state?.fromStartup ? "/welcome" : "/timeline", {replace:true})}
-          initial={{ opacity:0, y:14 }}
-          animate={{ opacity:1, y:0 }}
-          transition={{ delay:0.42, duration:0.28, ease:"easeOut" }}
-        >
-          {location.state?.fromStartup ? "Back to welcome" : "Back to timeline"}
-        </motion.button>
-
-        <AnimatePresence>
-          {selectedCard && (
-            <motion.div
-              className="about-modal-overlay"
-              data-modal-backdrop-close
-              role="presentation"
-              initial={reducedMotion ? false : { opacity:0 }}
-              animate={{ opacity:1 }}
-              exit={{ opacity:reducedMotion ? 1 : 0 }}
-              transition={{ duration:reducedMotion ? 0 : 0.2, ease:"easeOut" }}
-              onClick={()=>setSelectedCardIndex(null)}
-            >
-              <motion.section
-                className="about-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="about-modal-title"
-                initial={reducedMotion ? false : { opacity:0, y:24, scale:0.94 }}
-                animate={{ opacity:1, y:0, scale:1 }}
-                exit={reducedMotion ? { opacity:1 } : { opacity:0, y:18, scale:0.96 }}
-                transition={reducedMotion ? { duration:0 } : { type:"spring", stiffness:260, damping:24 }}
-                onClick={(event)=>event.stopPropagation()}
-              >
-                <span className="about-modal-index">
-                  {String(selectedCardIndex + 1).padStart(2, "0")}
-                </span>
-                <h2 id="about-modal-title">{selectedCard.title}</h2>
-                <p className="about-modal-summary">{selectedCard.summary}</p>
-                <p className="about-modal-details">{selectedCard.details}</p>
-                <button
-                  type="button"
-                  className="about-modal-close"
-                  onClick={()=>setSelectedCardIndex(null)}
-                >
-                  Close
-                </button>
-              </motion.section>
-            </motion.div>
+    <div className="about-modal-overlay" data-modal-backdrop-close
+      onClick={event=>{ if(event.target === event.currentTarget){ onClose(); } }}>
+      <section className="about-preview" role="dialog" aria-modal="true" aria-labelledby="about-preview-title">
+        <header>
+          <span>{isStory ? "Sample memory" : "Feature"} · {index + 1} / {items.length}</span>
+          <button type="button" data-modal-close aria-label="Close" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </header>
+        <motion.div className="about-preview-content" onPanEnd={(_, {offset})=>swipe(offset, move)}
+          aria-live={playing ? "off" : "polite"} aria-atomic="true">
+          {isStory ? (
+            <>
+              <img key={item.year} src={item.image} alt={item.alt} draggable="false" />
+              <span>{item.date}, {item.year}</span>
+            </>
+          ) : (
+            <Icon size={44} color={item.color} strokeWidth={1.5} aria-hidden="true" />
           )}
-        </AnimatePresence>
-      </main>
-    </PageTransition>
+          <h2 id="about-preview-title">{item.title}</h2>
+          <p>{isStory ? item.story : item.details}</p>
+        </motion.div>
+        <footer>
+          <button type="button" onClick={()=>move(-1)} aria-label={`Previous ${type}`}><ChevronLeft /></button>
+          {isStory && (
+            <button type="button" onClick={()=>setPlaying(value=>!value)}
+              aria-label={playing ? "Pause slideshow" : "Play slideshow"}>
+              {playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
+            </button>
+          )}
+          <button type="button" onClick={()=>move(1)} aria-label={`Next ${type}`}><ChevronRight /></button>
+        </footer>
+      </section>
+    </div>
   );
 }
 
-export default About;
+export default function About(){
+  const {state} = useLocation();
+  const [preview, setPreview] = useState(null);
+  const openMemory = (start, autoplay = false)=>setPreview({type:"memory", start, autoplay});
+
+  useLayoutEffect(()=>{ window.scrollTo(0, 0); }, []);
+
+  return (
+    <main className="about-page" aria-labelledby="about-title">
+      <div className="about-sky">
+        <nav className="about-actions" aria-label="About">
+          <Link to={state?.fromStartup ? "/welcome" : "/timeline"} replace>
+            <ArrowLeft size={18} aria-hidden="true" />
+            {state?.fromStartup ? "Back to welcome" : "Back to timeline"}
+          </Link>
+          <button type="button" aria-haspopup="dialog" onClick={()=>openMemory(0, true)}>
+            <Play size={14} fill="currentColor" aria-hidden="true" />
+            Play slideshow
+          </button>
+        </nav>
+        <header className="about-intro">
+          <p className="about-kicker"><span>About</span></p>
+          <h1 id="about-title">Memory <em>Timeline</em></h1>
+          <p>A personal space to save your photos, tell their stories, and revisit the moments that matter.</p>
+        </header>
+        <PhotoTimeline onOpen={openMemory} />
+      </div>
+      <section className="about-features" aria-labelledby="about-features-title">
+        <h2 id="about-features-title" className="about-kicker"><span>Explore features</span></h2>
+        <div className="about-feature-list">
+          {features.map((feature, index)=>(
+            <button key={feature.title} type="button" className="about-feature" aria-haspopup="dialog"
+              style={{"--accent":feature.color}} onClick={()=>setPreview({type:"feature", start:index})}>
+              <feature.icon className="about-feature-icon" size={29} strokeWidth={1.65} aria-hidden="true" />
+              <strong>{feature.title}</strong>
+              <span>{feature.summary}</span>
+              <ArrowUpRight className="about-feature-arrow" size={18} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <p className="about-note">
+          <Info size={16} aria-hidden="true" />
+          Only upload sensitive documents if you’re comfortable storing them online.
+        </p>
+      </section>
+      {preview && <AboutPreview {...preview} onClose={()=>setPreview(null)} />}
+    </main>
+  );
+}

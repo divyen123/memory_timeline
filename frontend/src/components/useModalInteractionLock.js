@@ -5,7 +5,7 @@ import "./modalInteractionLock.css";
 export const modalLayers = [
   "dialog[open]", ".logout-confirm-overlay", ".logout-overlay", ".confirm-overlay",
   ".preview-overlay", ".preview-confirm", ".carousel-overlay", ".about-modal-overlay",
-  ".reminder-alert-overlay", ".first-profile-overlay", ".mt-onboarding-overlay",
+  ".reminder-alert-overlay", ".mt-onboarding-overlay",
   ".reminder-popover", ".timeline-filter-popover", ".trash-actions-menu", ".album-context-menu"
 ].join(",");
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 export function AlbumMenuTrigger({album, memory, expanded, setMenu, children}) {
@@ -40,19 +40,24 @@ export function AlbumMenu({menu, onClose, onAction}) {
     panel.firstElementChild.focus({preventScroll:true});
   }, [menu, x, y]);
 
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const dismiss = ()=>onClose(null);
+    const {scrollX, scrollY} = window;
+    const onScroll = event=>{
+      // Focus can queue a scroll event before the menu opens.
+      if(event.target !== document || window.scrollX !== scrollX || window.scrollY !== scrollY){ dismiss(); }
+    };
     const outside = event=>{
-      if(!ref.current.contains(event.target) && !trigger.contains(event.target)){ dismiss(); }
+      if(ref.current && !ref.current.contains(event.target) && !trigger.contains(event.target)){ dismiss(); }
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
-    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", dismiss);
     return ()=>{
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
-      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", dismiss);
     };
   }, [onClose, trigger]);
@@ -85,6 +90,12 @@ export function AlbumMenu({menu, onClose, onAction}) {
   return createPortal(
     <div ref={ref} role="menu" aria-label={`Actions for ${album ? album.name : memory.title}`} className="album-context-menu"
       onKeyDown={keyDown} onContextMenu={event=>event.preventDefault()}>
+      {memory && (
+        <button type="button" role="menuitem" tabIndex={-1} onClick={()=>choose("details")}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></svg>
+          View details
+        </button>
+      )}
       {memory && (memory.images?.length > 0 || memory.image) && (
         <button type="button" role="menuitem" tabIndex={-1} onClick={()=>choose("cover")}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-5 4 4 3-3 5 5"/><circle cx="15" cy="9" r="1.5"/></svg>

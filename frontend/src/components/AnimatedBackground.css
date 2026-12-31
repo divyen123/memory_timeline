@@ -28,11 +28,12 @@ body[data-gpu-load="low"] .timeline-controls :is(.timeline-icon-control,.timelin
   backdrop-filter:none;
 }
 
-body[data-gpu-load="low"] .timeline-container :is(.timeline-item,.timeline-card,.memory-thumbnail-image,.small-memory-open-btn){
+body[data-gpu-load="low"] .journal-page :is(.timeline-item,.timeline-card,.memory-thumbnail-image,.small-memory-open-btn){
   transition:none;
 }
 
-body[data-gpu-load="low"] .timeline-container .timeline-card:hover{
+body[data-gpu-load="low"] .journal-page .timeline-card:hover{
+  translate:none !important;
   transform:none;
 }
 

@@ -140,7 +140,8 @@ body:has(.timeline-slideshow[open]) { overflow:hidden; }
   position:absolute;
   inset:0;
   isolation:isolate;
-  pointer-events:none;
+  touch-action:pan-y pinch-zoom;
+  user-select:none;
 }
 .slideshow-photos img {
   position:absolute;
@@ -194,6 +195,7 @@ body:has(.timeline-slideshow[open]) { overflow:hidden; }
 }
 .timeline-slideshow footer {
   position:absolute;
+  z-index:1;
   bottom:0;
   width:100%;
   display:grid;

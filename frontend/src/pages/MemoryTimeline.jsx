@@ -1,14 +1,17 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LayoutGroup } from "framer-motion";
 import JSZip from "jszip";
-import MemoryCard from "../components/MemoryCard";
+import JournalPrint from "../components/JournalPrint";
 import { AlbumDialog, MemoryAlbumsDialog } from "../components/AlbumDialog";
 import { TimelineMemoryDialog, TimelineMemoryMenu } from "../components/TimelineMemoryActions";
 import TimelineBackgroundMenu from "../components/TimelineBackgroundMenu";
 import { InviteDialog, JumpToDateDialog } from "../components/TimelineDialogs";
 import TimelineSlideshow from "../components/TimelineSlideshow";
-import { CalendarDays, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import {
+  ArrowRight, Bell, CalendarDays, EyeOff, Heart, Images, LayoutGrid,
+  Plus, RefreshCw, Search, SlidersHorizontal, SquareCheck, X
+} from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { createCategoryShare, deleteMemory, downloadMemoryImage, getImageUrl, getMemories, getMemoryImageList, getMemoryImageUrl, hideMemory, moveMemoriesToTrash, toggleFavorite, togglePin, updateAppearanceSettings } from "../services/api";
 import PageTransition from "../components/PageTransition";
 import MemoryTile from "../components/MemoryTile";
@@ -22,23 +25,20 @@ import { getAuthenticatedUserId } from "../auth";
 import { playAppSound } from "../sound";
 import { shareUrl } from "../share";
 
+import { JournalPage, JournalTitle, LibraryHeader } from "../components/JournalPage";
+
 const VIEW_MODES = ["timeline", "calendar", "compact"];
 const VIEW_MODE_LABELS = {
   timeline:"Timeline View",
   calendar:"Calendar View",
-  compact:"Small Container Cards"
+  compact:"Tile View"
 };
-const VIEW_MODE_ICONS = {
-  timeline:"\u23f0",
-  calendar:"\ud83d\udcc5",
-  compact:"\u25a6"
-};
+const VIEW_MODE_ICONS = {timeline:Images, calendar:CalendarDays, compact:LayoutGrid};
 const MEMORY_BATCH_SIZE_BY_CARD_SIZE = {
   small:15,
   medium:8,
   large:6
 };
-const HEADER_FADE_DISTANCE = 200;
 const HIDDEN_IMAGE_MEMORY_TITLE = "app/hide-image/";
 
 const isHiddenReminderMemory = (memory) => (
@@ -128,7 +128,9 @@ function TrashSelectionDialog({selection, memories, onClose, onMoved}) {
   );
 }
 
-function MemoryTimeline({gpu, onShowShortcuts}) {
+const categories = ["All","Personal","Family","Friends","Travel","School","Work","Other"];
+
+function MemoryTimeline({gpu, onShowShortcuts, darkMode, onToggleTheme, onLogout}) {
 
   const [memories, setMemories] = useState([]);
   const [message, setMessage] = useState("");
@@ -136,19 +138,20 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
   const {previewMemory, setPreviewMemory, openPreviewMemory, disablePreviewSharedLayout} = preview;
   const [searchText, setSearchText] = useState("");
   const [sortOrder, setSortOrder] = useState("newest");
-  const [categoryFilter, setCategoryFilter] = useState("All");
-  const [showFavorites, setShowFavorites] = useState(false);
+  const location = useLocation();
+  const [categoryFilter, setCategoryFilter] = useState(()=>categories.includes(location.state?.category) ? location.state.category : "All");
+  const [showFavorites, setShowFavorites] = useState(()=>Boolean(location.state?.favorites));
   const [viewMode, setViewMode] = useState(()=>loadSettings().defaultMemoryView);
   const [tool, setTool] = useState(null);
   const [privacy, setPrivacy] = useState(false);
   const [dateFilter, setDateFilter] = useState(null);
   const [page, setPage] = useState(1);
   const [moreForQuery, setMoreForQuery] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [pinningMemoryIds, setPinningMemoryIds] = useState([]);
   const [showReminderPanel, setShowReminderPanel] = useState(false);
   const [reminderPage, setReminderPage] = useState(0);
-  const [showSearch, setShowSearch] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showFilterMenu, setShowFilterMenu] = useState(false);
   const [activeReminder, setActiveReminder] = useState(null);
   const [reminderActionVersion, setReminderActionVersion] = useState(0);
@@ -193,7 +196,6 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
   const listRequestVersionRef = useRef(0);
   const listQueryKeyRef = useRef("");
   const navigate = useNavigate();
-  const categories = ["All","Personal","Family","Friends","Travel","School","Work","Other"];
   const memoryBatchSize = MEMORY_BATCH_SIZE_BY_CARD_SIZE[settings.cardSize] || MEMORY_BATCH_SIZE_BY_CARD_SIZE.medium;
   const listQuery = useMemo(()=>({
     limit:memoryBatchSize,
@@ -215,6 +217,7 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
     const requestQueryKey = listQueryKey;
 
     setLoading(true);
+    setLoadFailed(false);
 
     try{
       const res = await getMemories({...listQuery, page:nextPage});
@@ -245,6 +248,7 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
       }
 
       if(replace){
+        setLoadFailed(true);
         setMemories([]);
       }
       setMessage("Unable to load memories right now. Please try again.");
@@ -288,32 +292,6 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
   useEffect(() => {
     loadMemories(1, true);
   }, [loadMemories]);
-
-  useLayoutEffect(() => {
-    // The theme and logout buttons live outside the timeline in App.
-    const {style} = document.documentElement;
-    let lastOpacity;
-    const updateHeader = () => {
-      const opacity = Math.max(0, 1 - Math.max(0, window.scrollY) / HEADER_FADE_DISTANCE);
-      if(opacity === lastOpacity){ return; }
-
-      lastOpacity = opacity;
-      style.setProperty("--timeline-header-opacity", opacity);
-      style.setProperty("--timeline-header-visibility", opacity === 0 ? "hidden" : "visible");
-      if(opacity === 0){
-        setShowReminderPanel(false);
-        setShowFilterMenu(false);
-      }
-    };
-
-    updateHeader();
-    window.addEventListener("scroll", updateHeader, {passive:true});
-    return () => {
-      window.removeEventListener("scroll", updateHeader);
-      style.removeProperty("--timeline-header-opacity");
-      style.removeProperty("--timeline-header-visibility");
-    };
-  }, []);
 
   const measureTimeline = useCallback(() => {
     const timeline = timelineRef.current;
@@ -466,6 +444,7 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
 
       const month = new Date(memory.date).toLocaleDateString("en-GB", {
         month:"long",
+        timeZone:"UTC",
         year:"numeric"
       });
 
@@ -503,18 +482,31 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
   );
 
   const handleFavorite = async (id) => {
-    const res = await toggleFavorite(id);
+    let res;
+    try{
+      res = await toggleFavorite(id);
+    }catch{
+      setMessage("Could not update favorites. Please try again.");
+      return false;
+    }
     const favorite = Boolean(res.data.favorite);
 
-    setMemories(prevMemories => orderUniqueMemories(
-      prevMemories.map(memory => memory._id === id
-        ? {...memory, favorite}
-        : memory),
-      sortOrder
-    ));
+    const inFavorites = showFavorites && listQueryKeyRef.current === listQueryKey;
+    setMemories(current => {
+      if(inFavorites && !favorite){ return current.filter(memory=>memory._id !== id); }
+      // A memory can be re-favorited from its still-open preview.
+      if(inFavorites && previewMemory?._id === id && !current.some(memory=>memory._id === id)){
+        return orderUniqueMemories([...current, {...previewMemory, favorite}], sortOrder);
+      }
+      return current.map(memory=>memory._id === id ? {...memory, favorite} : memory);
+    });
+    if(inFavorites && !favorite && (hasMore || loading)){
+      loadMemories(page);
+    }
     setPreviewMemory(current => current?._id === id
       ? {...current, favorite}
       : current);
+    return true;
   };
 
   const openMemoryMenu = (memory, event) => {
@@ -549,14 +541,13 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
 
   const chooseMemoryAction = async (type, menu) => {
     const {memory} = menu;
-    if(type === "edit"){
+    if(type === "details"){
+      navigate("/memory/" + memory._id, {state:{returnTo:"/timeline"}});
+    }else if(type === "edit"){
       navigate("/add", {state:{...memory, returnToPreview:false}});
     }else if(type === "favorite"){
-      try{
-        await handleFavorite(memory._id);
+      if(await handleFavorite(memory._id)){
         setMessage(memory.favorite ? "Removed from favorites" : "Added to favorites");
-      }catch(error){
-        setMessage(error.response?.data?.message || "Unable to update favorite");
       }
     }else{
       setMemoryActionError("");
@@ -681,15 +672,12 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
     }
   };
 
+  const hiddenShortcut = searchText.trim().toLowerCase() === HIDDEN_IMAGE_MEMORY_TITLE;
   const openHiddenImagesShortcut = () => {
-    if(searchText.trim().toLowerCase() === "app/hide-image/"){
+    if(hiddenShortcut){
       setSearchText("");
-      setShowSearch(false);
       navigate("/hide-image");
-      return true;
     }
-
-    return false;
   };
 
   const exportTimeline = () => {
@@ -1058,7 +1046,7 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
     if(event.ctrlKey || event.metaKey || event.altKey || event.shiftKey){ return; }
     if(key === "/"){
       event.preventDefault();
-      setShowSearch(true);
+      window.scrollTo(0, 0);
       searchInputRef.current?.focus({preventScroll:true});
     }else if(key === "v"){
       event.preventDefault();
@@ -1166,12 +1154,6 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
   }, [reminderPage, reminderPageCount]);
 
   useEffect(() => {
-    if(showSearch){
-      searchInputRef.current?.focus({preventScroll:true});
-    }
-  }, [showSearch]);
-
-  useEffect(() => {
     const handleSettingsUpdated = (event) => {
       setSettings(event.detail || loadSettings());
     };
@@ -1194,9 +1176,9 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
   const visibleTimelineMemories = shouldVirtualizeTimeline
     ? memories.slice(virtualRange.start, virtualRange.end)
     : memories;
-  const nextViewMode = VIEW_MODES[(VIEW_MODES.indexOf(viewMode) + 1) % VIEW_MODES.length];
   const renderSmallMemoryCard = (memory, className) => (
     <MemoryTile key={memory._id} memory={memory} className={className}
+      showDay={viewMode === "calendar" && !memory.pinned}
       isSelecting={isSelecting} selected={selection?.has(memory._id)} onSelect={toggleMemorySelection}
       onPreview={openPreviewMemory} onPin={handlePin} pinning={pinningMemoryIds.includes(memory._id)}
       contextMenu={memoryMenuHandlers(memory)} />
@@ -1378,14 +1360,22 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
     playAppSound("reminder");
   }, [activeReminder]);
 
+  const filtered = Boolean(dateFilter || showFavorites || searchText || categoryFilter !== "All");
+  const clearFilters = ()=>{
+    setCategoryFilter("All");
+    setShowFavorites(false);
+    setSearchText("");
+    setSortOrder("newest");
+    applyDate(null);
+  };
+
   return (
 
     <LayoutGroup id="memory-preview-shared-transition">
 
     <PageTransition>
 
-      <div className={privacy ? "timeline-container timeline-private" : "timeline-container"}>
-
+      <JournalPage settings={settings} darkMode={darkMode} className={privacy ? "timeline-private" : ""}>
         {choosingAlbum && selection && (
           <MemoryAlbumsDialog selection={selection} onClose={()=>setChoosingAlbum(false)}
             onAdded={handleAddedToAlbum} />
@@ -1401,157 +1391,118 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
           </div>
         )}
 
-        <div className="reminder-menu" ref={reminderMenuRef}>
-          <button
-            type="button"
-            className="reminder-icon-btn"
-            aria-label="Show reminders"
-            onClick={()=>{
-              setShowReminderPanel(!showReminderPanel);
-              setReminderPage(0);
-            }}
-          >
-            🔔
-            {upcomingReminders.length > 0 && (
-              <span>{upcomingReminders.length}</span>
-            )}
-          </button>
-
-          {showReminderPanel && (
-            <>
-            <div className="mobile-popover-backdrop" aria-hidden="true" />
-            <div className="reminder-popover">
-              <h3>Reminders</h3>
-              {upcomingReminders.length > 0 ? (
-                <>
-                  {pagedReminders.map((memory)=>(
-                    <button
-                      type="button"
-                      className={`reminder-popover-item ${getTodayKey(new Date(memory.reminderDate)) === getTodayKey() ? "due-today" : ""}`}
-                      key={memory._id}
-                      onClick={()=>{
-                        openPreviewMemory(memory);
-                        setShowReminderPanel(false);
-                      }}
-                    >
-                      <strong>{memory.title}</strong>
-                      <small>
-                        {new Date(memory.reminderDate).toLocaleDateString("en-GB", {
-                          day:"2-digit",
-                          month:"short",
-                          year:"numeric"
-                        })}
-                      </small>
-                    </button>
-                  ))}
-
-                  {reminderPageCount > 1 && (
-                    <div className="reminder-pagination">
-                      <button
-                        type="button"
-                        aria-label="Previous reminders"
-                        disabled={reminderPage === 0}
-                        onClick={()=>setReminderPage(page => Math.max(0, page - 1))}
-                      >
-                        ‹
-                      </button>
-                      <span>{reminderPage + 1} / {reminderPageCount}</span>
-                      <button
-                        type="button"
-                        aria-label="Next reminders"
-                        disabled={reminderPage >= reminderPageCount - 1}
-                        onClick={()=>setReminderPage(page => Math.min(reminderPageCount - 1, page + 1))}
-                      >
-                        ›
-                      </button>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p>No reminders this week</p>
-              )}
-            </div>
-            </>
-          )}
-        </div>
-
-        <button
-          type="button"
-          className="timeline-title timeline-title-button"
-          onClick={()=>navigate("/about")}
-          aria-label="Open About Memory Timeline"
-          title="About Memory Timeline"
-        >
-          Memory Timeline
-        </button>
-
-        <div className="timeline-controls-shell">
-          <div className={`timeline-controls toolbar-icons-${settings.toolbarIconStyle || "box"} ${settings.toolbarIconSize >= 30 || settings.toolbarButtonStretch >= 1.35 ? "toolbar-wide" : ""}`}>
-          <div className={`timeline-search-shell ${showSearch || searchText ? "open" : ""}`}>
+        <LibraryHeader active={showFavorites ? "favorites" : "memories"}
+          darkMode={darkMode} onToggleTheme={onToggleTheme} onLogout={onLogout}
+          onMemories={clearFilters} onFavorites={()=>setShowFavorites(!showFavorites)}>
+          <div className="reminder-menu" ref={reminderMenuRef}>
             <button
               type="button"
-              className="timeline-icon-control"
-              title="Search memories"
-              aria-label="Search memories"
-              aria-expanded={showSearch || Boolean(searchText)}
+              className="journal-bell" aria-expanded={showReminderPanel}
+              aria-label="Show reminders"
               onClick={()=>{
-                const shouldClose = showSearch || searchText;
-                setShowSearch(!shouldClose);
-                if(shouldClose){
-                  searchInputRef.current?.blur();
-                  setSearchText("");
-                }
+                setShowReminderPanel(!showReminderPanel);
+                setReminderPage(0);
               }}
             >
-              <span className="timeline-control-glyph" aria-hidden="true">&#128269;</span>
+              <Bell />
+              {upcomingReminders.length > 0 && (
+                <span>{upcomingReminders.length}</span>
+              )}
             </button>
 
-            <input
-              ref={searchInputRef}
-              className="timeline-search"
-              type="search"
-              placeholder="Search"
-              aria-label="Search memories"
-              value={searchText}
-              onChange={(e)=>setSearchText(e.target.value)}
-              onKeyDown={(event)=>{
-                if(event.key === "Enter"){
-                  openHiddenImagesShortcut();
-                }
-              }}
-              onFocus={()=>setShowSearch(true)}
-              tabIndex={showSearch || searchText ? 0 : -1}
-              aria-hidden={!showSearch && !searchText}
-            />
-            <button
-              type="button"
-              className="timeline-search-go"
-              aria-label="Open typed location"
-              title="Open typed location"
-              disabled={!showSearch && !searchText}
-              tabIndex={showSearch || searchText ? 0 : -1}
-              aria-hidden={!showSearch && !searchText}
-              onClick={openHiddenImagesShortcut}
-            >
-              &#8594;
-            </button>
+            {showReminderPanel && (
+              <>
+                <div className="journal-dismiss" onClick={()=>setShowReminderPanel(false)} aria-hidden="true" />
+                <div className="reminder-popover">
+                  <h3>Reminders</h3>
+                  {upcomingReminders.length > 0 ? (
+                    <>
+                      {pagedReminders.map((memory)=>(
+                        <button
+                          type="button"
+                          className={`reminder-popover-item ${getTodayKey(new Date(memory.reminderDate)) === getTodayKey() ? "due-today" : ""}`}
+                          key={memory._id}
+                          onClick={()=>{
+                            openPreviewMemory(memory);
+                            setShowReminderPanel(false);
+                          }}
+                        >
+                          <strong>{memory.title}</strong>
+                          <small>
+                            {new Date(memory.reminderDate).toLocaleDateString("en-GB", {
+                              day:"2-digit",
+                              month:"short",
+                              year:"numeric"
+                            })}
+                          </small>
+                        </button>
+                      ))}
+
+                      {reminderPageCount > 1 && (
+                        <div className="reminder-pagination">
+                          <button
+                            type="button"
+                            aria-label="Previous reminders"
+                            disabled={reminderPage === 0}
+                            onClick={()=>setReminderPage(page => Math.max(0, page - 1))}
+                          >
+                            ‹
+                          </button>
+                          <span>{reminderPage + 1} / {reminderPageCount}</span>
+                          <button
+                            type="button"
+                            aria-label="Next reminders"
+                            disabled={reminderPage >= reminderPageCount - 1}
+                            onClick={()=>setReminderPage(page => Math.min(reminderPageCount - 1, page + 1))}
+                          >
+                            ›
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <p>No reminders this week</p>
+                  )}
+                </div>
+              </>
+            )}
           </div>
+        </LibraryHeader>
 
+        <JournalTitle>My <em>{showFavorites ? "favorites" : "memories"}</em></JournalTitle>
+
+        <div className="journal-toolbar">
+          <div className="journal-find">
+            <Search aria-hidden="true" />
+            <input ref={searchInputRef} type="search" placeholder="Search memories…" aria-label="Search memories"
+              value={searchText} onChange={event=>setSearchText(event.target.value)}
+              onKeyDown={event=>{
+                if(event.key === "Enter"){ openHiddenImagesShortcut(); }
+                if(event.key === "Escape"){ setSearchText(""); event.target.blur(); }
+              }} />
+            {searchText ? (
+              <>
+                <button type="button" aria-label="Clear search" onClick={()=>{
+                  setSearchText("");
+                  searchInputRef.current?.focus();
+                }}><X /></button>
+                {hiddenShortcut && (
+                  <button type="button" aria-label="Open typed location" title="Open typed location"
+                    onClick={openHiddenImagesShortcut}><ArrowRight /></button>
+                )}
+              </>
+            ) : <kbd aria-hidden="true">/</kbd>}
+          </div>
           <div className="timeline-filter-menu" ref={filterMenuRef}>
-            <button
-              type="button"
-              className={`timeline-icon-control filter-icon-control ${showFilterMenu || sortOrder !== "newest" || categoryFilter !== "All" ? "active" : ""}`}
-              title="Filter memories"
-              aria-label="Filter memories"
-              aria-expanded={showFilterMenu}
-              onClick={()=>setShowFilterMenu(!showFilterMenu)}
-            >
-              <span className="filter-funnel-icon" aria-hidden="true" />
+            <button type="button" className="journal-tool" title="Filter memories"
+              aria-label="Filters" aria-expanded={showFilterMenu}
+              data-active={showFilterMenu || sortOrder !== "newest" || categoryFilter !== "All" || Boolean(dateFilter)}
+              onClick={()=>setShowFilterMenu(!showFilterMenu)}>
+              <SlidersHorizontal /><span>Filters</span>
             </button>
-
             {showFilterMenu && (
               <>
-              <div className="mobile-popover-backdrop" aria-hidden="true" />
+              <div className="journal-dismiss" onClick={()=>setShowFilterMenu(false)} aria-hidden="true" />
               <div className="timeline-filter-popover">
                 <div className="timeline-filter-section">
                   <span>Sort</span>
@@ -1587,6 +1538,13 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
                   ))}
                 </div>
                 <div className="timeline-filter-section">
+                  <span>Explore</span>
+                  <button type="button" onClick={()=>{ setShowFilterMenu(false); setTool("date"); }}>Jump to date</button>
+                  <button type="button" onClick={()=>{ setShowFilterMenu(false); runTimelineAction("today"); }}>On this day</button>
+                  <button type="button" disabled={privacy || !memories.length || loading || Boolean(pinningMemoryIds.length)}
+                    onClick={()=>{ setShowFilterMenu(false); setTool("slideshow"); }}>Slideshow</button>
+                </div>
+                <div className="timeline-filter-section">
                   <span>Export</span>
                   <button type="button" disabled={exporting} onClick={handleExportAll}>Export all</button>
                   <button type="button" disabled={exporting} onClick={()=>{
@@ -1598,76 +1556,40 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
               </>
             )}
           </div>
-
-          <button
-            type="button"
-            className={`filter-toggle ${showFavorites ? "active" : ""}`}
-            title="Favorites"
-            aria-label="Favorites"
-            onClick={()=>setShowFavorites(!showFavorites)}
-          >
-            <span className="timeline-control-glyph" aria-hidden="true">⭐</span>
+          <button type="button" className="journal-tool journal-select" aria-label={isSelecting ? "Cancel selection" : "Select memories"}
+            title={isSelecting ? "Cancel selection" : "Select memories"} aria-pressed={isSelecting} disabled={exporting}
+            onClick={isSelecting ? ()=>setSelection(null) : startSelection}>
+            <SquareCheck /><span>{isSelecting ? "Cancel" : "Select"}</span>
           </button>
-        
-          <button
-            type="button"
-            className="timeline-action-btn"
-            title="Add New Memory"
-            aria-label="Add New Memory"
-            onClick={() => navigate("/add")}
-          >
-            <span className="timeline-control-glyph" aria-hidden="true">➕</span>
-          </button>
-            <button type="button"
-              className={`timeline-action-btn ${isSelecting ? "active" : ""}`}
-              title="Select memories" aria-label="Select memories" aria-pressed={isSelecting}
-              disabled={exporting} onClick={isSelecting ? ()=>setSelection(null) : startSelection}>
-              <svg aria-hidden="true" width="1.12em" height="1.12em" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="5" />
-                <path d="m7.5 12 3 3 6-6" />
-              </svg>
-            </button>
-          <div className="timeline-toolbar-secondary">
-          <button type="button" className="timeline-action-btn" title="Albums" aria-label="Albums"
-            onClick={()=>navigate("/albums")}><span className="timeline-control-glyph" aria-hidden="true">📁</span></button>
-          <button
-            type="button"
-            className="timeline-action-btn"
-            title={`Switch to ${VIEW_MODE_LABELS[nextViewMode]}`}
-            aria-label={`Switch to ${VIEW_MODE_LABELS[nextViewMode]}`}
-            onClick={()=>setViewMode(nextViewMode)}
-          >
-            <span className="timeline-control-glyph" aria-hidden="true">{VIEW_MODE_ICONS[nextViewMode]}</span>
-          </button>
-          <button
-            type="button"
-            className="timeline-action-btn trash-nav-btn"
-            title="Trash"
-            aria-label="Trash"
-            onClick={() => navigate("/trash")}
-          >
-            <span className="timeline-control-glyph" aria-hidden="true">🗑️</span>
-          </button>
-          <button
-            type="button"
-            className="timeline-action-btn"
-            title="Settings"
-            aria-label="Settings"
-            onClick={() => navigate("/profile")}
-          >
-            👤
-          </button>
+          <div role="group" className="journal-views" aria-label="Memory view">
+            {VIEW_MODES.map(view=>{
+              const Icon = VIEW_MODE_ICONS[view];
+              const label = VIEW_MODE_LABELS[view];
+              return (
+                <button key={view} type="button" aria-pressed={view === viewMode}
+                  aria-label={"Switch to " + label} title={label} onClick={()=>runTimelineAction(view)}>
+                  <Icon />
+                </button>
+              );
+            })}
           </div>
-          </div>
-
+          <button type="button" className="journal-new" onClick={()=>navigate("/add")} aria-label="Add memory">
+            <Plus /> <span>Add memory</span>
+          </button>
         </div>
 
-        {dateFilter && (
-          <div className="timeline-status-actions">
-            <button type="button" onClick={()=>applyDate(null)} aria-label="Show all dates">
-              <CalendarDays/>{dateLabel}<X/>
-            </button>
+        {(dateFilter || categoryFilter !== "All" || sortOrder !== "newest" || privacy) && (
+          <div className="journal-chips">
+            {privacy && <button type="button" onClick={()=>setPrivacy(false)}><EyeOff /> Privacy mode <X /></button>}
+            {dateFilter && <button type="button" onClick={()=>applyDate(null)} aria-label="Show all dates">
+              <CalendarDays />{dateLabel}<X />
+            </button>}
+            {categoryFilter !== "All" && <button type="button" onClick={()=>setCategoryFilter("All")}>
+              {categoryFilter}<X />
+            </button>}
+            {sortOrder !== "newest" && <button type="button" onClick={()=>setSortOrder("newest")}>
+              {sortOrder === "oldest" ? "Oldest first" : "Alphabetical"}<X />
+            </button>}
           </div>
         )}
 
@@ -1698,28 +1620,39 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
           </div>
         )}
 
-        {memories.length === 0 && !loading && dateFilter ? (
-          <div className="empty-state">
-            <h3>{dateFilter.onThisDay ? "No memories from this day in past years" : "No memories in " + dateLabel}</h3>
-            <button type="button" onClick={()=>applyDate(null)}>Show all dates</button>
-          </div>
-        ) : memories.length === 0 && !loading ? (
-          <div className="empty-state">
-            <h3>No Memories Yet</h3>
-            <p>Start your timeline with a moment worth keeping.</p>
-            <button onClick={() => navigate("/add")}>
-              Add First Memory
-            </button>
-          </div>
+        {memories.length === 0 && !loading ? (
+          <section className="empty-state journal-empty" aria-live="polite">
+            <div className="journal-keepsake" aria-hidden="true">
+              <i /><i /><span>{loadFailed ? <RefreshCw /> : filtered ? <Search /> : <Heart />}</span>
+            </div>
+            {loadFailed ? (
+              <>
+                <h2>Couldn’t load your memories</h2>
+                <button type="button" className="journal-new" onClick={()=>loadMemories(1, true)}>
+                  <RefreshCw />Try again
+                </button>
+              </>
+            ) : filtered ? (
+              <>
+                <h2>{dateFilter?.onThisDay ? "No memories on this day" : showFavorites && !searchText && !dateFilter && categoryFilter === "All"
+                  ? "No favorites yet" : "No matching memories"}</h2>
+                <p>{showFavorites ? "Tap the heart on a memory to keep it here." : "Try another date, category or search."}</p>
+                <button type="button" className="journal-new" onClick={clearFilters}>Show all memories</button>
+              </>
+            ) : (
+              <>
+                <h2>Your first <em>memory</em></h2>
+                <p>Add a photo, a date and the story behind it.</p>
+                <button type="button" className="journal-new" onClick={()=>navigate("/add")}><Plus />Add first memory</button>
+              </>
+            )}
+          </section>
         ) : viewMode === "calendar" ? (
           <div className="calendar-view">
             {pinnedMemories.length > 0 && (
               <section className="calendar-month calendar-pinned-group">
                 <div className="calendar-month-heading">
-                  <div>
-                    <span className="calendar-month-kicker">First priority</span>
-                    <h3>Pinned Memories</h3>
-                  </div>
+                  <h2>Pinned</h2>
                   <span className="calendar-month-count">
                     {pinnedMemories.length} {pinnedMemories.length === 1 ? "memory" : "memories"}
                   </span>
@@ -1733,10 +1666,7 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
             {Object.entries(memoriesByMonth).map(([month, items])=>(
               <div className="calendar-month" key={month}>
                 <div className="calendar-month-heading">
-                  <div>
-                    <span className="calendar-month-kicker">Memory collection</span>
-                    <h3>{month}</h3>
-                  </div>
+                  <h2>{month}</h2>
                   <span className="calendar-month-count">
                     {items.length} {items.length === 1 ? "memory" : "memories"}
                   </span>
@@ -1757,17 +1687,16 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
             {shouldVirtualizeTimeline && virtualRange.beforeHeight > 0 && (
               <div
                 className="timeline-virtual-spacer"
-                style={{height:virtualRange.beforeHeight}}
+                style={{height:"calc(" + virtualRange.beforeHeight + "px - var(--row-gap))"}}
                 aria-hidden="true"
               />
             )}
 
-            {visibleTimelineMemories.map((memory, index) => (
-              <MemoryCard
+            {visibleTimelineMemories.map(memory => (
+              <JournalPrint
                 key={memory._id}
                 memory={memory}
-                index={virtualRange.start + index}
-                onDelete={preview.setMemoryToDelete}
+                onOptions={event=>openMemoryMenu(memory, event)}
                 onFavorite={handleFavorite}
                 onPin={handlePin}
                 pinning={pinningMemoryIds.includes(memory._id)}
@@ -1784,7 +1713,7 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
             {shouldVirtualizeTimeline && virtualRange.afterHeight > 0 && (
               <div
                 className="timeline-virtual-spacer"
-                style={{height:virtualRange.afterHeight}}
+                style={{height:"calc(" + virtualRange.afterHeight + "px - var(--row-gap))"}}
                 aria-hidden="true"
               />
             )}
@@ -1805,7 +1734,7 @@ function MemoryTimeline({gpu, onShowShortcuts}) {
           )}
         </div>
 
-      </div>
+      </JournalPage>
 
     </PageTransition>
 

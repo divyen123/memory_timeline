@@ -15,7 +15,7 @@ const memoryRoutes = require("./routes/memoryRoutes");
 const albumRoutes = require("./routes/albumRoutes");
 const pushRoutes = require("./routes/pushRoutes");
 const User = require("./models/User");
-const Memory = require("./models/Memory");
+const {getProfileMemoryCounts} = require("./controllers/memoryController");
 const Session = require("./models/Session");
 const authMiddleware = require("./middleware/authMiddleware");
 const {
@@ -530,17 +530,10 @@ app.get("/api/profile", authMiddleware, async(req,res)=>{
 
   try{
 
-    const user = await User.findById(req.user.userId).select("-password");
-    const activeMemoryFilter = {
-      userId:req.user.userId,
-      deletedAt:null,
-      hiddenAt:null
-    };
-    const memoryCount = await Memory.countDocuments(activeMemoryFilter);
-    const favoriteCount = await Memory.countDocuments({
-      ...activeMemoryFilter,
-      favorite:true
-    });
+    const [user, counts] = await Promise.all([
+      User.findById(req.user.userId).select("name age email profilePhoto").lean(),
+      getProfileMemoryCounts(req.user.userId)
+    ]);
 
     if(!user){
       return res.status(404).json({message:"User not found"});
@@ -551,8 +544,7 @@ app.get("/api/profile", authMiddleware, async(req,res)=>{
       age:user.age ?? "",
       email:user.email,
       profilePhoto:user.profilePhoto || "",
-      memoryCount,
-      favoriteCount
+      ...counts
     });
 
   }catch(err){

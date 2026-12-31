@@ -1,11 +1,12 @@
+import { Images } from "lucide-react";
 import { getMemoryImageUrl } from "../services/api";
-import { folderInk, imageLabel } from "./albumAppearance";
+import { defaultColor, folderInk, imageLabel } from "./albumAppearance";
 import Folder from "./Folder";
 import SmartImage from "./SmartImage";
 
 export function MemoryCover({memory, index = 0}) {
   const src = memory && getMemoryImageUrl(memory, "cards", index);
-  return src ? <SmartImage src={src} alt="" detectFaces={false} /> : <span className="album-cover-placeholder" aria-hidden="true">▧</span>;
+  return src ? <SmartImage src={src} alt="" detectFaces={false} /> : <span className="album-cover-placeholder" aria-hidden="true"><Images /></span>;
 }
 
 export function FolderArtwork({album, color, scale}) {
@@ -34,5 +35,32 @@ export function FolderPreview({album, color, compact = false}) {
       role="img" aria-label={`Folder preview, ${name}`}>
       <FolderArtwork album={{...album, name}} scale={scale} color={color} />
     </div>
+  );
+}
+
+export function AlbumCounts({album}){
+  return (
+    <span className="album-counts">
+      <span>{album.count} {album.count === 1 ? "memory" : "memories"}</span>
+      {album.imageCount != null && <span>{imageLabel(album.imageCount)}</span>}
+    </span>
+  );
+}
+
+export function AlbumJacket({album, color = album.color ?? defaultColor(album)}){
+  return (
+    <span className="album-jacket" style={{"--cover-color":color, "--cover-ink":folderInk(color)}}>
+      <span className="album-leaves" aria-hidden="true">
+        <span className="album-pocket" />
+        <span className="album-sheet" />
+        <span className="album-print">
+          <MemoryCover memory={album.cover} index={album.coverImageIndex} />
+        </span>
+      </span>
+      <span className="album-flap">
+        <span className="album-name">{album.name}</span>
+        <AlbumCounts album={album} />
+      </span>
+    </span>
   );
 }

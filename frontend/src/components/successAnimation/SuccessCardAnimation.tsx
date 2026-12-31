@@ -1,3 +1,4 @@
+import SmartImage from "../SmartImage";
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
 import { createSuccessParticles, type SuccessMode, type SuccessParticle } from "./particles";
@@ -33,7 +34,7 @@ function SuccessCardAnimation({mode, title, imageUrl, visible}:SuccessCardAnimat
         <div className="success-card-glow" />
         <div className="success-card-image">
           {imageUrl ? (
-            <img src={imageUrl} alt="" />
+            <SmartImage src={imageUrl} loading="eager" detectFaces={false} alt="" />
           ) : (
             <div className="success-card-placeholder" />
           )}

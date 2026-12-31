@@ -1,0 +1,71 @@
+.sample-years{
+  display:grid;
+  grid-template-columns:repeat(5, 1fr);
+  justify-items:center;
+  position:relative;
+  --arc-height:8cqw;
+  height:calc(5.12cqw + 46px);
+}
+
+.sample-years svg{
+  position:absolute;
+  width:100%;
+  height:var(--arc-height);
+  pointer-events:none;
+  filter:drop-shadow(0 0 5px #bcb6ff);
+}
+
+.sample-years .sample-year{
+  position:relative;
+  top:calc(var(--distance) * var(--distance) * var(--arc-height) * .16 - 16px);
+  width:min(88px, 100%);
+  height:60px;
+  padding-top:26px;
+  border-radius:12px;
+  color:#ddddef;
+  font-size:.94rem;
+  font-weight:500;
+  letter-spacing:.055em;
+  text-shadow:0 1px 6px #090622;
+  transition:color .25s;
+}
+
+.sample-year::before{
+  content:"";
+  position:absolute;
+  top:16px;
+  left:50%;
+  translate:-50% -50%;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:white;
+  box-shadow:0 0 0 5px #e6dfff24, 0 0 12px 3px #c5b3ff94;
+  transition:box-shadow .35s, scale .35s;
+}
+
+.sample-years .sample-year:is([aria-pressed="true"], :hover){
+  color:white;
+  font-weight:650;
+}
+
+.sample-year:is([aria-pressed="true"], :hover)::before{
+  scale:1.45;
+  box-shadow:0 0 0 3px #e5c1ff42, 0 0 10px 3px #ffccfa, 0 0 26px 8px #de83ff88;
+}
+
+.sample-year[aria-pressed="true"]::after{
+  content:"";
+  position:absolute;
+  inset:13px 0 auto;
+  height:6px;
+  background:radial-gradient(ellipse, #fff, #ffd9fa77 25%, transparent 66%);
+}
+
+@media (max-width:760px){
+  .sample-years .sample-year{ font-size:.82rem; }
+}
+
+@media (forced-colors:active){
+  .sample-year[aria-pressed="true"]{ outline:2px solid Highlight; }
+}

@@ -187,7 +187,7 @@ export const emptyTrash = ()=>API.delete("/memories/trash/empty");
 export const updateMemory = (id,data)=>API.put(`/memories/${id}`,data);
 
 /* GET MEMORIES */
-export const getMemories = (params)=>API.get("/memories",{params});
+export const getMemories = (params, signal)=>API.get("/memories",{params, signal});
 export const getMemory = (id)=>API.get(`/memories/${id}`);
 export const getAlbums = (params)=>API.get("/albums", {params});
 export const createAlbum = (name, color, defaultColor)=>API.post("/albums", {name, color:color ?? undefined, defaultColor});

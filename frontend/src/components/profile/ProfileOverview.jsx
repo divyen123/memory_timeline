@@ -2,15 +2,28 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Camera, ChevronRight, Heart, Images, Mail, PencilLine, Plus, Trash2 } from "lucide-react";
 import { getMemories, getMemoryImageUrl, getProfile, updateProfile } from "../../services/api";
+import { categories, hasCategoryCounts, loadCategoryCounts } from "../../profileCategories";
 import { compressFirstProfilePhoto } from "../onboarding/profilePhoto";
 import SmartImage from "../SmartImage";
 import { ProfileDialog } from "./ProfileDialog";
 
-const categories = ["Personal","Family","Friends","Travel","School","Work","Other"];
-
-function MemoryChart({counts, total, favorites}){
+function MemoryChart({counts:profileCounts, total, favorites}){
   const navigate = useNavigate();
   const [highlight, setHighlight] = useState("");
+  const [fallback, setFallback] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const needsCounts = total > 0 && !hasCategoryCounts(profileCounts, total);
+  const counts = needsCounts ? fallback : profileCounts;
+
+  useEffect(()=>{
+    if(!needsCounts || failed){ return; }
+    const controller = new AbortController();
+    loadCategoryCounts(total, controller.signal)
+      .then(result=>{ if(!controller.signal.aborted){ setFallback(result); } })
+      .catch(()=>{ if(!controller.signal.aborted){ setFailed(true); } });
+    return ()=>controller.abort();
+  }, [needsCounts, total, failed]);
+
   const items = categories.map((category, index)=>({
     category, count:counts?.[category] || 0, color:"var(--slice-" + index + ")"
   })).filter(item=>item.count).sort((a,b)=>b.count - a.count);
@@ -30,7 +43,12 @@ function MemoryChart({counts, total, favorites}){
           <Images/><p>Your categories will appear here when you add a memory.</p>
           <button className="pf-button pf-primary" onClick={()=>navigate("/add")}><Plus/>Add memory</button>
         </div>
-      ) : !items.length ? <p>{total} memories · Category counts unavailable</p> : (
+      ) : !counts && failed ? (
+        <div className="pf-row">
+          <p role="alert">Couldn’t load categories for {total} {total === 1 ? "memory" : "memories"}.</p>
+          <button className="pf-button" onClick={()=>setFailed(false)}>Try again</button>
+        </div>
+      ) : !counts ? <p role="status">Loading categories…</p> : (
         <div className="pf-chart-body" onMouseLeave={()=>setHighlight("")}>
           <div className="pf-ring">
             <svg viewBox="0 0 120 120" aria-hidden="true">

@@ -54,6 +54,15 @@ async function list(query){
   return res;
 }
 
+test("profile category lookups return the full active total even with a one-item limit", async t=>{
+  const queries = captureQueries(t);
+  const res = await list({category:"Travel", page:"1", limit:"1"});
+  assert.equal(res.statusCode, 200);
+  assert.equal(queries.find.options.limit, 1);
+  assert.deepEqual(queries.countDocuments.filter, {userId, category:"Travel", hiddenAt:null, deletedAt:null});
+  assert.equal(res.body.total, 31);
+});
+
 test("date filters use UTC calendar boundaries, including the end of December", async t=>{
   const queries = captureQueries(t);
   for(const [period, start, end] of [

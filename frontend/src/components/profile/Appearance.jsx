@@ -97,12 +97,12 @@ export function Appearance({settings, change, mobile}){
             disabled={!settings.containerGlass}/>
           <Toggle label="Button glass effect" checked={settings.buttonGlass} onChange={field("buttonGlass").onChange}/>
           <Slider label="Button transparency" {...field("buttonGlassAlpha")} min={.08} max={.55} step={.01} unit="%"/>
-          <Choice label="Top buttons placement" {...field("topButtonsPosition")} options={{right:"Right",left:"Left"}}/>
-          <Choice label="Top buttons icon style" {...field("topButtonsIconStyle")} options={icons}/>
-          <Choice label="Timeline icons style" {...field("toolbarIconStyle")} options={{...icons, separate:"Separate",pill:"Rounded pill"}}/>
           <label className="pf-toggle">Button background color
             <input type="color" value={settings.buttonBackgroundColor} onChange={e=>change({buttonBackgroundColor:e.target.value})}/>
           </label>
+          <Choice label="Top buttons icon style" {...field("topButtonsIconStyle")} options={icons}/>
+          <Choice label="Timeline icons style" {...field("toolbarIconStyle")} options={{...icons, separate:"Separate",pill:"Rounded pill"}}/>
+          <Choice label="Top buttons placement" {...field("topButtonsPosition")} options={{right:"Right",left:"Left"}}/>
         </div>
       </details>
     </>

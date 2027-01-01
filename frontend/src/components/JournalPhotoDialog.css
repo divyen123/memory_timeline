@@ -28,41 +28,4 @@
   object-fit:cover;
   font-size:34px;
 }
-.journal-page .album-dialog.journal-preview{ width:min(550px,92vw); }
-.journal-viewer{
-  position:relative;
-  background:#120e24;
-  border-radius:15px;
-  overflow:hidden;
-  touch-action:pan-y pinch-zoom;
-}
-.journal-viewer img{
-  display:block;
-  object-fit:contain;
-  object-position:center !important;
-  width:100%;
-  height:clamp(155px,40dvh,390px);
-}
-.journal-page .journal-viewer button,.journal-viewer span{
-  display:grid;
-  place-items:center;
-  position:absolute;
-  background:#100b25b8;
-  border:1px solid #fff4;
-  color:white;
-  border-radius:50px;
-  backdrop-filter:blur(14px);
-}
-.journal-page .journal-viewer button{
-  top:calc(50% - 20px);
-  left:10px;
-  width:40px;
-  height:40px;
-  padding:0;
-  min-height:0;
-  transform:none;
-}
-.journal-page .journal-viewer button:hover{ background:#100b25ec; }
-.journal-page .journal-viewer button:last-child{ left:auto; right:10px; }
-.journal-viewer span{ bottom:10px; left:50%; translate:-50%; font-size:.85rem; padding:4px 12px; }
 .journal-stack .journal-monogram svg{ width:1em; height:1em; }

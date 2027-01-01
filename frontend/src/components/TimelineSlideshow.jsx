@@ -7,9 +7,8 @@ import usePhotoSwipe from "./usePhotoSwipe";
 const SLIDE_DURATION_MS = 5000;
 const CROSSFADE_MS = 1200;
 
-function SlidePhoto({slide, requested, active, outgoing, playing, onReady, onError}){
+function SlidePhoto({src, title, requested, active, outgoing, playing, onReady, onError}){
   const [loaded, setLoaded] = useState(false);
-  const {memory, image, kind} = slide;
 
   // A preloaded photo may already be ready when it becomes the requested slide.
   useEffect(()=>{
@@ -17,7 +16,7 @@ function SlidePhoto({slide, requested, active, outgoing, playing, onReady, onErr
   }, [requested, loaded, onReady]);
 
   return (
-    <SmartImage src={getMemoryImageUrl(memory, kind, image)} alt={active ? memory.title : ""}
+    <SmartImage src={src} alt={active ? title : ""}
       aria-hidden={!active} loading="eager" detectFaces={false}
       draggable={false} className={active ? "slide-ready" : outgoing ? "slide-outgoing" : ""}
       style={{animationPlayState:playing ? "running" : "paused"}}
@@ -25,7 +24,8 @@ function SlidePhoto({slide, requested, active, outgoing, playing, onReady, onErr
   );
 }
 
-export default function TimelineSlideshow({memories, hasMore, loading, onMore, onClose, initialIndex = 0, autoPlay = true}){
+export default function TimelineSlideshow({memories, hasMore, loading, onMore, onClose, initialIndex = 0,
+  autoPlay = true, imageUrl = getMemoryImageUrl}){
   const dialog = useRef(null);
   const [index, setIndex] = useState(initialIndex);
   const [playing, setPlaying] = useState(autoPlay);
@@ -121,7 +121,8 @@ export default function TimelineSlideshow({memories, hasMore, loading, onMore, o
         <div className="slideshow-photos" {...swipe} style={{"--slide-duration":`${SLIDE_DURATION_MS}ms`, "--crossfade":`${CROSSFADE_MS}ms`}}>
           {[...layers].map(i=>{
             const slide = slides[i];
-            return slide && <SlidePhoto key={`${slide.memory._id}-${slide.image}`} slide={slide}
+            return slide && <SlidePhoto key={`${slide.memory._id}-${slide.image}`} title={slide.memory.title}
+              src={imageUrl(slide.memory, slide.kind, slide.image)}
               requested={i === index && !ready} active={i === display.active} outgoing={i === display.outgoing}
               playing={playing} onReady={showPhoto} onError={()=>setUnavailable(i)}/>;
           })}

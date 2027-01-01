@@ -1,0 +1,20 @@
+:is(.memory-detail .album-dialog,.album-dialog.memory-action-dialog) .album-dialog-actions{
+  flex-wrap:wrap;
+}
+:is(.memory-detail .album-dialog,.album-dialog.memory-action-dialog) .album-dialog-actions button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:44px;
+}
+:is(.memory-detail .album-dialog,.album-dialog.memory-action-dialog) .album-dialog-actions svg{
+  width:20px;
+  height:20px;
+  flex:none;
+  stroke-width:1.75;
+}
+:is(.memory-detail .album-dialog,.album-dialog.memory-action-dialog) [role=alert]{ color:var(--md-rose,#ffb0cd); }
+body.light .memory-action-dialog [role=alert]{ color:var(--md-rose,#ae1c54); }
+:is(.memory-detail .album-dialog,.album-dialog.memory-action-dialog)::backdrop{ backdrop-filter:blur(7px); }
+.album-dialog.memory-action-dialog input[readonly]{ font-size:1rem; }

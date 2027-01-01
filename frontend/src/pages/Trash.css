@@ -19,13 +19,11 @@ body.light .trash-page{
 }
 .trash-retention svg{ width:17px; height:17px; flex:none; }
 .trash-page .trash-tools .trash-select{ margin-left:auto; }
-.trash-page .journal-toolbar button.journal-tool.trash-remove,
-.trash-page .album-dialog button.trash-remove{
+.trash-page .journal-toolbar button.journal-tool.trash-remove{
   color:var(--trash-alert);
   border-color:color-mix(in srgb,currentColor 36%,transparent);
 }
-.trash-page .journal-toolbar button.journal-tool.trash-remove:hover,
-.trash-page .album-dialog button.trash-remove:hover{
+.trash-page .journal-toolbar button.journal-tool.trash-remove:hover{
   border-color:currentColor;
   background:linear-gradient(var(--trash-wash),var(--trash-wash)), var(--journal-surface);
 }
@@ -181,20 +179,28 @@ body.light .trash-page{
 .trash-page .album-dialog .album-dialog-actions .album-delete-button:hover{ background:#96173e; }
 .trash-page .trash-confirm p{ color:var(--journal-soft); }
 .trash-page .trash-confirm [role=alert]{ color:var(--trash-alert); }
-.trash-private{ display:flex; align-items:center; gap:10px; }
-.trash-story{ white-space:pre-wrap; max-height:20dvh; overflow:auto; }
+.trash-story{ white-space:pre-wrap; margin:0; }
 .trash-dates{
   display:grid;
-  gap:9px;
-  padding:15px 0;
-  border-block:1px solid var(--journal-border);
-  margin:0;
-  font-size:.91rem;
+  gap:12px;
+  margin:0 0 22px;
+  font-size:.93rem;
+  line-height:1.4;
+  font-variant-numeric:tabular-nums;
 }
 .trash-dates:empty{ display:none; }
-.trash-dates div{ display:flex; justify-content:space-between; gap:9px; }
-.trash-dates dt{ color:var(--journal-soft); }
+.trash-dates div,.trash-dates dt{ display:flex; align-items:center; gap:8px; }
+.trash-dates div{ justify-content:space-between; }
+.trash-dates dt{ color:var(--mv-soft); }
+.mv-dialog .trash-dates svg{ color:var(--mv-accent); width:16px; height:16px; }
 .trash-dates dd{ margin:0; text-align:right; }
+@media(max-width:950px), (max-height:520px){
+  .trash-dates{ margin-bottom:13px; gap:6px; }
+}
+@media(max-width:420px), (max-height:460px){
+  .trash-dates svg{ display:none; }
+  .trash-dates{ font-size:clamp(11px,3.15vw,13px); }
+}
 
 @container (max-width:205px){
   .trash-deadline{ padding:.39em .63em; }
@@ -260,7 +266,6 @@ body.light .trash-page{
   .trash-page .trash-tools .journal-find input{ font-size:1rem; }
   .trash-page .trash-retention{ font-size:.84rem; margin-top:0; gap:6px; }
   .trash-page .trash-retention svg{ width:15px; }
-  .trash-page .trash-dates{ font-size:.83rem; }
   .trash-page .album-dialog .album-dialog-actions button{ gap:6px; padding-inline:12px; }
   .trash-page .album-dialog h2{ font-size:1.5rem; }
 }

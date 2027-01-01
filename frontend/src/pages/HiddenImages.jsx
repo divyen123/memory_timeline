@@ -23,7 +23,6 @@ const views = [
   {id:"compact", label:"Tile view", icon:<LayoutGrid />}
 ];
 const month = new Intl.DateTimeFormat("en-GB", {month:"long", year:"numeric", timeZone:"UTC"});
-const longDate = new Intl.DateTimeFormat("en-GB", {dateStyle:"long", timeZone:"UTC"});
 
 function HiddenNotice({error, filtered, onRetry, onClear, settingsError}){
   const navigate = useNavigate();
@@ -39,26 +38,6 @@ function HiddenNotice({error, filtered, onRetry, onClear, settingsError}){
         {error ? <><RefreshCw />Retry</> : filtered ? <><X />Show all memories</> : <><ArrowLeft />Back to memories</>}
       </button>
     </section>
-  );
-}
-
-function HiddenPreview({memory, close, request}){
-  const date = new Date(memory.date);
-  return (
-    <JournalPhotoDialog item={memory} onClose={close}>
-      <p className="private-date">
-        {Number.isFinite(+date) && <time>{longDate.format(date)}</time>}
-        {memory.category && <span>{memory.category}</span>}
-      </p>
-      {memory.description && <div className="private-story" dangerouslySetInnerHTML={{__html:memory.description}} />}
-      <div className="album-dialog-actions">
-        <button type="button" className="private-danger" aria-label="Delete permanently"
-          onClick={()=>request("delete", [memory])}><Trash2 />Delete</button>
-        <button type="button" className="album-save-button" onClick={()=>request("unhide", [memory])}>
-          <Eye />Unhide
-        </button>
-      </div>
-    </JournalPhotoDialog>
   );
 }
 
@@ -329,7 +308,11 @@ function HiddenGallery({initialView, onLock}){
         </AlbumDialog>
       ) : info && <TimelineMemoryDialog dialog={{type:"info", memory:info}} onClose={()=>setInfo(null)}
         onView={item=>{ setInfo(null); setPreview(item); }} />}
-      {preview && <HiddenPreview memory={preview} close={()=>setPreview(null)} request={request} />}
+      {preview && (
+        <JournalPhotoDialog item={preview} recovery="unhide" badge={<><EyeOff/>Hidden images</>}
+          story={preview.description?.trim() ? null : <p className="mv-blank">No story added.</p>}
+          onClose={()=>setPreview(null)} onRequest={request}/>
+      )}
       {action && <HiddenConfirmation action={action} onClose={()=>setAction(null)} onComplete={complete} />}
     </>
   );

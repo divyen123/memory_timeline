@@ -320,10 +320,6 @@ body.tile-card-shape-circle .private-library .small-memory-card-shell .private-m
 .private-library :is(.journal-open,.small-memory-open-btn){ scroll-margin-top:135px; }
 .private-library .album-dialog h2{ overflow-wrap:anywhere; }
 .private-library .album-dialog p{ line-height:1.55; }
-.private-library .private-date{ display:flex; gap:14px; color:var(--journal-soft); font-size:.93rem; }
-.private-date span::before{ content:"·"; margin-right:14px; }
-.private-story{ line-height:1.55; max-height:20dvh; overflow:auto; overflow-wrap:anywhere; }
-.private-story ul,.private-story ol{ padding-inline-start:1.5em; }
 
 @media (max-width:1090px){
   .private-library .private-tools .private-select{ width:auto; padding-inline:13px; }

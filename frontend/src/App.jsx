@@ -464,7 +464,7 @@ function App(){
         {location.pathname !== "/welcome" && <img src="/memory-timeline-icon.svg" alt="" draggable="false" />}
         <span>Memory Timeline</span>
       </div>
-      {!isAuthPage && <AnimatedBackground theme={animationBackgroundTheme} />}
+      {!isAuthPage && !isPublicSharePage && <AnimatedBackground theme={animationBackgroundTheme} />}
 
       {showSharedReminder && !isStartupPage && startupStatus === "open" && <ReminderWidget showTrigger={false} />}
       {showLogoutConfirm && !loggingOut && (

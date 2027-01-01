@@ -2,9 +2,46 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const Memory = require("../models/Memory");
-const {getMemories, getProfileMemoryCounts} = require("../controllers/memoryController");
+const ShareLink = require("../models/ShareLink");
+const User = require("../models/User");
+const {getMemories, getProfileMemoryCounts, getPublicShare, viewPublicShareImage} = require("../controllers/memoryController");
 
 const userId = "111111111111111111111111";
+
+test("public single and category links only read active memories and photos", async t=>{
+  const params = {token:"fixture", memoryId:"222222222222222222222222", index:"0"};
+  const queries = [];
+  t.mock.method(Memory.Query.prototype, "exec", async function(){
+    queries.push(this.getFilter());
+    return this.op === "find" ? [] : null;
+  });
+  t.mock.method(ShareLink, "findOne", async()=>({userId, category:"Travel"}));
+  t.mock.method(User.Query.prototype, "exec", async()=>({name:"Memory keeper"}));
+  const res = {
+    statusCode:200,
+    status(code){ this.statusCode = code; return this; },
+    json(body){ this.body = body; }
+  };
+  // A missed single-memory lookup falls through to the category query on both endpoints.
+  await getPublicShare({params}, res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.memories, []);
+  await viewPublicShareImage({params}, res);
+  assert.equal(res.statusCode, 404);
+  assert.equal(queries.length, 4);
+  for(const filter of queries){
+    assert.equal(filter.hiddenAt, null);
+    assert.equal(filter.deletedAt, null);
+  }
+  for(const filter of [queries[0], queries[2]]){
+    assert.equal(filter.publicToken, params.token);
+    assert.equal(filter.publicShareRevokedAt, null);
+    assert.ok(filter.publicShareExpiresAt.$gt instanceof Date);
+  }
+  assert.deepEqual(queries[1], {userId, category:"Travel", hiddenAt:null, deletedAt:null});
+  assert.equal(queries[2]._id, params.memoryId);
+  assert.deepEqual(queries[3], {...queries[1], _id:params.memoryId});
+});
 
 test("profile totals and categories use one aggregation over the user's active memories", async t=>{
   const aggregate = t.mock.method(Memory, "aggregate", async()=>[

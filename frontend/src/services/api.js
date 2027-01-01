@@ -67,7 +67,7 @@ export const getPublicMemoryImageUrl = (token, memory, index = 0) => {
     return image;
   }
 
-  return `${API_BASE_URL}/public/share/${token}/images/${memory._id}/${index}/view`;
+  return `${API_BASE_URL}/public/share/${encodeURIComponent(token)}/images/${memory._id}/${index}/view`;
 };
 
 export const requiresAuthenticatedImageFetch = (url = "") => {
@@ -264,7 +264,8 @@ export const createMemoryShare = (id)=>API.post(`/memories/${id}/share`);
 export const createCategoryShare = (data)=>API.post("/share/category",data);
 export const revokeMemoryShare = (id)=>API.delete(`/memories/${id}/share`);
 export const revokeCategoryShare = (data)=>API.delete("/share/category", {data});
-export const getPublicShare = (token)=>API.get(`/public/share/${token}`);
+// Public links do not require a session or an authentication refresh on failure.
+export const getPublicShare = (token, signal)=>axios.get(`${API_BASE_URL}/public/share/${encodeURIComponent(token)}`, {signal});
 
 /* AUTH */
 export const loginUser = (data)=>API.post("/login",data);

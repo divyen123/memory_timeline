@@ -36,7 +36,7 @@ body.light .memory-detail{ --md-rose:#ae1c54; }
   box-shadow:none;
   transition:background .24s, color .2s, border-color .2s, scale .3s var(--journal-ease), translate .3s var(--journal-ease);
 }
-.memory-detail :is(.md-frame,.md-tray,.md-story,.album-dialog-actions) svg{
+.memory-detail :is(.md-frame,.md-tray,.md-story) svg{
   width:20px;
   height:20px;
   flex:none;
@@ -291,11 +291,6 @@ body.light .memory-detail{ --md-rose:#ae1c54; }
   --app-font-weight:600;
 }
 .memory-detail .md-story footer .md-delete{ color:var(--md-rose); }
-.memory-detail .album-dialog .album-dialog-actions{ flex-wrap:wrap; }
-.memory-detail .album-dialog .album-dialog-actions button{ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; }
-.memory-detail .album-dialog [role=alert]{ color:var(--md-rose); }
-.memory-detail .album-dialog::backdrop{ backdrop-filter:blur(7px); }
-.memory-detail .album-dialog input[readonly]{ font-size:1rem; }
 
 @keyframes md-arrive{ from{ opacity:0; transform:translateY(16px); } }
 @keyframes md-photo{ from{ opacity:.35; scale:1.035; } }

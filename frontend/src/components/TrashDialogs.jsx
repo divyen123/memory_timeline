@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { LockKeyhole, RotateCcw, Trash2 } from "lucide-react";
+import { Clock3, Hourglass, RotateCcw, Trash2 } from "lucide-react";
 import {
   emptyTrash, permanentlyDeleteMemories,
   permanentlyDeleteMemory, restoreMemories, restoreMemory
 } from "../services/api";
 import { AlbumDialog } from "./AlbumDialog";
 import { JournalPhotoDialog, JournalStack } from "./JournalPhotoDialog";
+import { timeLeft } from "../trashMemories";
 
 const timestamp = new Intl.DateTimeFormat(undefined, {dateStyle:"medium", timeStyle:"short"});
 
@@ -15,25 +16,23 @@ function storyText(description){
   return new DOMParser().parseFromString(html, "text/html").body.textContent.trim();
 }
 
-export function TrashPreview({item, onRequest, onClose}){
-  const description = storyText(item.description);
+export function TrashPreview({item, now, onRequest, onClose}){
+  const description = !item.private && storyText(item.description);
   const deleted = item.deletedAt && new Date(item.deletedAt);
+  const expires = item.expiresAt != null && new Date(item.expiresAt);
+  const remaining = timeLeft(item.expiresAt, now);
   return (
-    <JournalPhotoDialog item={item} onClose={onClose}>
-      {item.private && <p className="trash-private"><LockKeyhole />This memory stays hidden when restored.</p>}
-      {description && <p className="trash-story">{description}</p>}
+    <JournalPhotoDialog item={item} recovery="restore" onClose={onClose} onRequest={onRequest}
+      badge={remaining ? <><Hourglass/>{remaining}</> : <><Trash2/>Trash</>}
+      story={description
+        ? <p className="mv-copy trash-story">{description}</p>
+        : <p className="mv-blank">No story added.</p>}>
       <dl className="trash-dates">
-        {deleted && Number.isFinite(+deleted) && <div><dt>Moved to Trash</dt><dd>{timestamp.format(deleted)}</dd></div>}
-        {item.expiresAt != null && <div><dt>Permanent deletion</dt><dd>{timestamp.format(item.expiresAt)}</dd></div>}
+        {deleted && Number.isFinite(+deleted) && (
+          <div><dt><Clock3/>Moved to Trash</dt><dd>{timestamp.format(deleted)}</dd></div>
+        )}
+        {expires && <div><dt><Hourglass/>Permanent deletion</dt><dd>{timestamp.format(expires)}</dd></div>}
       </dl>
-      <div className="album-dialog-actions">
-        <button type="button" className="trash-remove" onClick={()=>onRequest("delete", [item])}>
-          <Trash2 />Delete
-        </button>
-        <button type="button" className="album-save-button" onClick={()=>onRequest("restore", [item])}>
-          <RotateCcw />Restore
-        </button>
-      </div>
     </JournalPhotoDialog>
   );
 }

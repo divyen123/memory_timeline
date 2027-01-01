@@ -243,7 +243,7 @@ export default function Trash({settings, darkMode, onToggleTheme, onLogout}){
             ))}
           </section>
         )}
-        {preview && <TrashPreview item={preview} onRequest={request} onClose={()=>setPreview(null)} />}
+        {preview && <TrashPreview item={preview} now={now} onRequest={request} onClose={()=>setPreview(null)} />}
         {action && <TrashConfirmation action={action} onClose={()=>setAction(null)} onCompleted={completed} />}
       </JournalPage>
     </PageTransition>

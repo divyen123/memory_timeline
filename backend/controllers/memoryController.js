@@ -838,13 +838,12 @@ exports.viewMemoryImage = async (req,res)=>{
 exports.viewPublicShareImage = async (req,res)=>{
   try{
     const {token, memoryId} = req.params;
-    let memory = await Memory.findOne({
+    let memory = await Memory.findOne(activeMemoryQuery({
       _id:memoryId,
       publicToken:token,
       publicShareRevokedAt:null,
-      publicShareExpiresAt:trusted({$gt:new Date()}),
-      deletedAt:null
-    });
+      publicShareExpiresAt:trusted({$gt:new Date()})
+    }));
 
     if(!memory){
       const share = await ShareLink.findOne({
@@ -858,12 +857,11 @@ exports.viewPublicShareImage = async (req,res)=>{
         return res.status(404).json({message:"Share not found"});
       }
 
-      memory = await Memory.findOne({
+      memory = await Memory.findOne(activeMemoryQuery({
         _id:memoryId,
         userId:share.userId,
-        category:share.category,
-        deletedAt:null
-      });
+        category:share.category
+      }));
     }
 
     if(!memory){
@@ -1312,12 +1310,11 @@ const getShareOwner = async (userId) => {
 };
 exports.getPublicShare = async (req,res)=>{
   try{
-    const memory = await Memory.findOne({
+    const memory = await Memory.findOne(activeMemoryQuery({
       publicToken:req.params.token,
       publicShareRevokedAt:null,
-      publicShareExpiresAt:trusted({$gt:new Date()}),
-      deletedAt:null
-    });
+      publicShareExpiresAt:trusted({$gt:new Date()})
+    }));
 
     if(memory){
       return res.json({
@@ -1337,11 +1334,10 @@ exports.getPublicShare = async (req,res)=>{
       return res.status(404).json({message:"Share not found"});
     }
 
-    const memories = await Memory.find({
+    const memories = await Memory.find(activeMemoryQuery({
       userId:share.userId,
-      category:share.category,
-      deletedAt:null
-    }).sort({date:-1});
+      category:share.category
+    })).sort({date:-1});
 
     res.json({
       type:"category",

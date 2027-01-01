@@ -55,7 +55,7 @@
   overflow:visible;
   position:relative;
   box-shadow:0 1px 4px #08062030, 0 14px 32px #07072140;
-  transition:translate .38s var(--journal-ease), box-shadow .35s;
+  transition:translate .38s var(--journal-ease), scale .38s var(--journal-ease), box-shadow .35s;
   transform:none;
   user-select:none;
 }
@@ -223,9 +223,9 @@
   }
   body:not(.memory-hover-off) .journal-page .timeline .journal-print:hover{
     translate:0 -5px;
+    scale:var(--memory-hover-scale);
     box-shadow:0 17px 40px #07072154,0 0 22px #d5baff54;
   }
-  body:not(.memory-hover-off) .journal-page .journal-print:hover img{ transform:scale(var(--memory-hover-scale)); }
 }
 
 @container (max-width:205px){

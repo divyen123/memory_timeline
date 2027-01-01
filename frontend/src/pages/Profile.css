@@ -497,7 +497,10 @@ body.timeline-card-blur :is(.pf-prints img,.pf-sample img){ filter:blur(13px); s
 .pf-sample[data-circle=true],.pf-sample[data-circle=true] div{ border-radius:50%; aspect-ratio:1; padding-bottom:9px; }
 .pf-sample[data-circle=true] div{ padding:0; }
 .pf-sample[data-circle=true] span{ display:none; }
-body:not(.memory-hover-off) .pf-sample:hover{ scale:var(--memory-hover-scale); }
+body:not(.memory-hover-off) .pf-sample:hover,
+body:not(.memory-hover-off) .pf-panel:has(.pf-hover-controls input[type=range]:is(:hover,:active,:focus-visible)) .pf-sample{
+  scale:var(--memory-hover-scale);
+}
 
 @media (max-width:1130px){
   .pf-layout{ grid-template-columns:max(216px,12.4rem) minmax(0,1fr); }

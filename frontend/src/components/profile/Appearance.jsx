@@ -128,7 +128,7 @@ export function TimelinePreferences({settings, change, mobile}){
         </div>
       </div>
       <Toggle label="Blur timeline card photos" checked={settings.timelineCardBlur} onChange={field("timelineCardBlur").onChange}/>
-      {!mobile && <div className="pf-grid">
+      {!mobile && <div className="pf-grid pf-hover-controls">
         <Toggle label="Enable memory hover" checked={settings.hoverEnabled} onChange={field("hoverEnabled").onChange}/>
         <Slider label="Hover size" {...field("hoverScale")} min={1} max={1.14} step={.01} unit="×" disabled={!settings.hoverEnabled}/>
       </div>}

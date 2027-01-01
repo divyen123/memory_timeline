@@ -1924,7 +1924,7 @@ body.light .reminder-pagination span{
   isolation:isolate;
 }
 
-.timeline-card:hover{
+:where(body:not(.memory-hover-off)) .timeline-card:hover{
   transform:translateY(-8px) scale(var(--memory-hover-scale));
   border-color:rgba(255,116,166,0.58);
   box-shadow:
@@ -1972,19 +1972,6 @@ body.light .reminder-pagination span{
 .timeline-card .memory-select-check.selected{
   background:var(--button-bg-color);
   border-color:color-mix(in srgb, var(--button-bg-color) 62%, white);
-}
-
-body.memory-hover-off .timeline-card:hover{
-  transform:none;
-  border-color:rgba(255,255,255,0.24);
-  box-shadow:
-    0 20px 45px rgba(3,4,18,0.42),
-    inset 0 1px 0 rgba(255,255,255,0.16);
-}
-
-body.memory-hover-off .timeline-card:hover img{
-  transform:scale(1.06);
-  filter:blur(2.8px) saturate(1.04) contrast(1.01);
 }
 
 body.card-size-small .timeline{
@@ -2102,7 +2089,7 @@ body.card-size-large .memory-card-overlay h3{
   transition:transform 0.55s ease, filter 0.55s ease;
 }
 
-.timeline-card:hover img,
+:where(body:not(.memory-hover-off)) .timeline-card:hover img,
 .timeline-card:focus-within img{
   transform:scale(1.11);
   filter:blur(0) saturate(1.08) contrast(1.02) brightness(1.03);
@@ -3564,11 +3551,11 @@ select{
   transition:transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
 }
 
-.calendar-memory:hover{
-  transform:translateY(-3px);
-  border-color:rgba(255,111,157,0.48);
-  background:rgba(53,42,118,0.62);
-  box-shadow:0 14px 30px rgba(4,5,22,0.24);
+@media (hover:hover){
+  body:not(.memory-hover-off) .calendar-memory:hover{
+    transform:translateY(-3px) scale(var(--memory-hover-scale));
+    z-index:1;
+  }
 }
 
 .calendar-memory-thumbnail{
@@ -3603,12 +3590,6 @@ select{
   filter:blur(1.1px) saturate(1.04) contrast(0.98);
   backface-visibility:hidden;
   transition:transform 0.35s ease, filter 0.35s ease;
-}
-
-.calendar-memory:hover .calendar-memory-thumbnail img,
-.small-container-memory:hover .calendar-memory-thumbnail img{
-  transform:scale(1.05);
-  filter:blur(0.85px) saturate(1.08) contrast(1.01);
 }
 
 .calendar-memory-thumbnail.empty strong{
@@ -3751,18 +3732,6 @@ body.light .calendar-memory{
 
 .small-container-memory .calendar-memory-thumbnail img{
   transform:none;
-  filter:none;
-}
-
-.small-container-memory:hover{
-  transform:translateY(-3px);
-  border-color:transparent;
-  background:transparent;
-  box-shadow:none;
-}
-
-.small-container-memory:hover .calendar-memory-thumbnail img{
-  transform:scale(1.03);
   filter:none;
 }
 
